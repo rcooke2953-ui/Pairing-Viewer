@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>740 Misfits Race Manager — Login</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg:      #0a0c11;
+      --surface: #0f1520;
+      --surface2:#16202e;
+      --border:  #1e2a3a;
+      --text:    #e8ecf4;
+      --muted:   #5a6480;
+      --accent:  #e8232a;
+      --gold:    #f5c518;
+    }
+    body {
+      background: var(--bg); color: var(--text);
+      font-family: 'Barlow', sans-serif;
+      min-height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      padding: 1.5rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      overflow: hidden;
+      width: 100%; max-width: 400px;
+      box-shadow: 0 20px 60px rgba(0,0,0,.6);
+    }
+
+    .card-header {
+      position: relative; overflow: hidden;
+      background: var(--surface2);
+      border-bottom: 3px solid var(--accent);
+      padding: 2rem 2rem 1.75rem;
+      text-align: center;
+    }
+    .card-header::before {
+      content: ''; position: absolute; inset: 0; pointer-events: none;
+      background-image:
+        linear-gradient(45deg,rgba(255,255,255,.025) 25%,transparent 25%),
+        linear-gradient(-45deg,rgba(255,255,255,.025) 25%,transparent 25%),
+        linear-gradient(45deg,transparent 75%,rgba(255,255,255,.025) 75%),
+        linear-gradient(-45deg,transparent 75%,rgba(255,255,255,.025) 75%);
+      background-size: 20px 20px;
+      background-position: 0 0,0 10px,10px -10px,-10px 0;
+    }
+    .logo { font-size: 2.2rem; margin-bottom: .4rem; position: relative; }
+    .card-title {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 1.9rem; letter-spacing: .1em; line-height: 1;
+      position: relative;
+    }
+    .card-sub {
+      font-size: .75rem; font-weight: 700; letter-spacing: .16em;
+      text-transform: uppercase; color: var(--muted); margin-top: .3rem;
+      position: relative;
+    }
+
+    .card-body { padding: 2rem; }
+
+    label {
+      display: block;
+      font-size: .75rem; font-weight: 800; letter-spacing: .14em;
+      text-transform: uppercase; color: var(--muted);
+      margin-bottom: .5rem;
+    }
+
+    input[type="password"] {
+      width: 100%; padding: .75rem 1rem;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text); font-family: 'Barlow', sans-serif;
+      font-size: 1rem; font-weight: 600;
+      outline: none; transition: border-color .18s;
+    }
+    input[type="password"]:focus { border-color: var(--accent); }
+
+    .error-msg {
+      margin-top: .7rem;
+      padding: .6rem .9rem;
+      background: rgba(232,35,42,.1);
+      border: 1px solid rgba(232,35,42,.3);
+      border-radius: 6px;
+      font-size: .83rem; font-weight: 700; color: #ff5a60;
+    }
+
+    .btn-login {
+      margin-top: 1.25rem;
+      width: 100%; padding: .85rem;
+      background: var(--accent); color: #fff; border: none;
+      border-radius: 10px;
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 1.25rem; letter-spacing: .12em;
+      cursor: pointer; transition: background .18s, transform .15s;
+    }
+    .btn-login:hover { background: #ff3d44; transform: translateY(-1px); }
+
+    .public-note {
+      margin-top: 1.5rem;
+      padding-top: 1.2rem;
+      border-top: 1px solid var(--border);
+      font-size: .78rem; color: var(--muted); text-align: center; line-height: 1.5;
+    }
+    .public-note a {
+      color: var(--gold); text-decoration: none; font-weight: 700;
+    }
+    .public-note a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="card-header">
+      <div class="logo">🏁</div>
+      <div class="card-title">Race Manager</div>
+      <div class="card-sub">740 Misfits · Admin Access</div>
+    </div>
+    <div class="card-body">
+      <form method="post">
+        <label for="password">Admin Password</label>
+        <input type="password" id="password" name="password"
+               placeholder="Enter password" autofocus autocomplete="current-password">
+        {% if error %}
+        <div class="error-msg">{{ error }}</div>
+        {% endif %}
+        <button type="submit" class="btn-login">Sign In →</button>
+      </form>
+
+      <div class="public-note">
+        Just here to watch?<br>
+        The <a href="/event/1/tv">Live Matchups</a> and
+        <a href="/event/1/signups/tv">Live Signups</a> views are always public.
+      </div>
+    </div>
+  </div>
+</body>
+</html>

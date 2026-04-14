@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Results — {{ event_name }}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@400;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ── Reset & base ─────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0d0f14;
+      --surface:   #161a23;
+      --surface2:  #1e2330;
+      --border:    #2a3045;
+      --text:      #e8ecf4;
+      --muted:     #6b7491;
+      --accent:    #e8232a;        /* RC racing red */
+      --gold:      #f5c518;
+      --silver:    #b0bec5;
+      --bronze:    #cd7f32;
+      --radius:    10px;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Barlow', sans-serif;
+      font-size: 16px;
+      min-height: 100vh;
+      padding-bottom: 4rem;
+    }
+
+    /* ── Checkered header ─────────────────────────────────────── */
+    header {
+      position: relative;
+      overflow: hidden;
+      background: var(--surface);
+      border-bottom: 3px solid var(--accent);
+      padding: 2.5rem 1.5rem 2rem;
+      text-align: center;
+    }
+
+    /* Subtle checkered flag texture */
+    header::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(45deg, rgba(255,255,255,.03) 25%, transparent 25%),
+        linear-gradient(-45deg, rgba(255,255,255,.03) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, rgba(255,255,255,.03) 75%),
+        linear-gradient(-45deg, transparent 75%, rgba(255,255,255,.03) 75%);
+      background-size: 24px 24px;
+      background-position: 0 0, 0 12px, 12px -12px, -12px 0;
+      pointer-events: none;
+    }
+
+    .header-flag {
+      font-size: 2.2rem;
+      letter-spacing: .15em;
+      margin-bottom: .25rem;
+    }
+
+    header h1 {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(2.4rem, 7vw, 4.2rem);
+      letter-spacing: .08em;
+      color: var(--text);
+      line-height: 1;
+    }
+
+    header .sub {
+      margin-top: .5rem;
+      color: var(--muted);
+      font-size: .95rem;
+      font-weight: 600;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+
+    /* ── Status banner ────────────────────────────────────────── */
+    .status-banner {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: .6rem;
+      padding: .65rem 1.5rem;
+      font-size: .85rem;
+      font-weight: 700;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+    }
+
+    .status-banner.live {
+      background: rgba(232,35,42,.12);
+      color: #ff5a60;
+      border-bottom: 1px solid rgba(232,35,42,.3);
+    }
+
+    .status-banner.final {
+      background: rgba(245,197,24,.1);
+      color: var(--gold);
+      border-bottom: 1px solid rgba(245,197,24,.25);
+    }
+
+    .pulse {
+      display: inline-block;
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+      animation: pulse 1.4s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50%       { opacity: .4; transform: scale(.7); }
+    }
+
+    /* ── Nav ──────────────────────────────────────────────────── */
+    .nav-bar {
+      display: flex;
+      justify-content: center;
+      gap: .75rem;
+      padding: 1.25rem 1rem;
+      flex-wrap: wrap;
+    }
+
+    .nav-bar a {
+      display: inline-flex;
+      align-items: center;
+      gap: .4rem;
+      padding: .45rem 1rem;
+      border-radius: 6px;
+      font-size: .85rem;
+      font-weight: 700;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      text-decoration: none;
+      background: var(--surface2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      transition: all .18s ease;
+    }
+
+    .nav-bar a:hover {
+      background: var(--surface);
+      color: var(--text);
+      border-color: var(--accent);
+    }
+
+    /* ── Page layout ──────────────────────────────────────────── */
+    main {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 0 1.25rem;
+    }
+
+    /* ── Class section ────────────────────────────────────────── */
+    .class-section {
+      margin-bottom: 2.5rem;
+      opacity: 0;
+      transform: translateY(18px);
+      animation: fadein .45s ease forwards;
+    }
+
+    .class-section:nth-child(1) { animation-delay: .05s; }
+    .class-section:nth-child(2) { animation-delay: .15s; }
+    .class-section:nth-child(3) { animation-delay: .25s; }
+    .class-section:nth-child(4) { animation-delay: .35s; }
+
+    @keyframes fadein {
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .class-header {
+      display: flex;
+      align-items: baseline;
+      gap: .75rem;
+      margin-bottom: 1rem;
+      padding-bottom: .6rem;
+      border-bottom: 2px solid var(--border);
+    }
+
+    .class-title {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 1.75rem;
+      letter-spacing: .1em;
+      color: var(--text);
+    }
+
+    .class-count {
+      font-size: .8rem;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      margin-left: auto;
+    }
+
+    /* ── Podium (top 3) ───────────────────────────────────────── */
+    .podium {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 1rem;
+      margin-bottom: 1.25rem;
+    }
+
+    @media (max-width: 580px) {
+      .podium { grid-template-columns: 1fr; }
+    }
+
+    .podium-card {
+      position: relative;
+      border-radius: var(--radius);
+      padding: 1.5rem 1.25rem 1.25rem;
+      text-align: center;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      overflow: hidden;
+      transition: transform .2s ease, box-shadow .2s ease;
+    }
+
+    .podium-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 32px rgba(0,0,0,.4);
+    }
+
+    /* Gold glow for 1st */
+    .podium-card.place-1 {
+      border-color: rgba(245,197,24,.45);
+      background: linear-gradient(160deg, #1c1d0f 0%, var(--surface) 50%);
+      box-shadow: 0 0 0 1px rgba(245,197,24,.2), inset 0 1px 0 rgba(245,197,24,.12);
+    }
+
+    .podium-card.place-2 {
+      border-color: rgba(176,190,197,.3);
+      background: linear-gradient(160deg, #12151a 0%, var(--surface) 50%);
+    }
+
+    .podium-card.place-3 {
+      border-color: rgba(205,127,50,.3);
+      background: linear-gradient(160deg, #18110a 0%, var(--surface) 50%);
+    }
+
+    /* Shine strip across the top */
+    .podium-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+    }
+
+    .podium-card.place-1::before { background: var(--gold); }
+    .podium-card.place-2::before { background: var(--silver); }
+    .podium-card.place-3::before { background: var(--bronze); }
+
+    .medal {
+      font-size: 2.4rem;
+      line-height: 1;
+      margin-bottom: .5rem;
+      filter: drop-shadow(0 2px 6px rgba(0,0,0,.5));
+    }
+
+    .place-label {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 1rem;
+      letter-spacing: .18em;
+      margin-bottom: .4rem;
+    }
+
+    .place-1 .place-label { color: var(--gold); }
+    .place-2 .place-label { color: var(--silver); }
+    .place-3 .place-label { color: var(--bronze); }
+
+    .racer-name {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 1.65rem;
+      letter-spacing: .06em;
+      color: var(--text);
+      word-break: break-word;
+      line-height: 1.1;
+    }
+
+    .racer-record {
+      margin-top: .5rem;
+      font-size: .78rem;
+      font-weight: 600;
+      color: var(--muted);
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    /* ── Rest of field table ──────────────────────────────────── */
+    .rest-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .9rem;
+    }
+
+    .rest-table thead tr {
+      background: var(--surface2);
+    }
+
+    .rest-table th {
+      padding: .55rem .9rem;
+      text-align: left;
+      font-size: .72rem;
+      font-weight: 700;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .rest-table th:last-child { text-align: right; }
+
+    .rest-table td {
+      padding: .6rem .9rem;
+      border-bottom: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .rest-table td:last-child { text-align: right; }
+
+    .rest-table tr:last-child td { border-bottom: none; }
+    .rest-table tr:hover td { background: var(--surface2); }
+
+    .place-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 1.7rem; height: 1.7rem;
+      border-radius: 4px;
+      background: var(--surface2);
+      font-weight: 700;
+      font-size: .8rem;
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+
+    .loss-pip {
+      display: inline-block;
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      margin-right: 3px;
+      vertical-align: middle;
+    }
+
+    /* ── Empty class ──────────────────────────────────────────── */
+    .empty-class {
+      text-align: center;
+      padding: 1.5rem;
+      color: var(--muted);
+      font-size: .9rem;
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+    }
+  /* ── Finalize button ──────────────────────────────────────── */
+    .finalize-bar {
+      display: flex;
+      justify-content: center;
+      padding: 1rem 1.25rem 0;
+    }
+
+    .btn-finalize {
+      display: inline-flex;
+      align-items: center;
+      gap: .55rem;
+      padding: .75rem 2.2rem;
+      background: var(--accent);
+      color: #fff;
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 1.2rem;
+      letter-spacing: .12em;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background .18s ease, transform .15s ease, box-shadow .15s ease;
+      box-shadow: 0 4px 18px rgba(232,35,42,.35);
+    }
+
+    .btn-finalize:hover {
+      background: #ff3d44;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 24px rgba(232,35,42,.5);
+    }
+
+    .btn-finalize:active {
+      transform: translateY(0);
+    }
+
+    .btn-new-event {
+      display: inline-flex;
+      align-items: center;
+      gap: .55rem;
+      padding: .75rem 2.2rem;
+      background: rgba(245,197,24,.12);
+      color: var(--gold);
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 1.2rem;
+      letter-spacing: .12em;
+      border: 1px solid rgba(245,197,24,.35);
+      border-radius: 8px;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background .18s ease, transform .15s ease;
+    }
+    .btn-new-event:hover {
+      background: rgba(245,197,24,.22);
+      border-color: var(--gold);
+      transform: translateY(-2px);
+    }
+
+
+    /* ── Payout calculator ────────────────────────────────────── */
+    .payout-bar {
+      display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;
+      margin-bottom: 1.25rem; padding: .9rem 1.1rem;
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    .payout-bar label {
+      font-size: .75rem; font-weight: 700; letter-spacing: .1em;
+      text-transform: uppercase; color: var(--muted); white-space: nowrap;
+    }
+    .payout-select {
+      padding: .38rem .7rem; background: var(--bg); border: 1px solid var(--border);
+      border-radius: 6px; color: var(--text); font-family: 'Barlow', sans-serif;
+      font-size: .88rem; font-weight: 600; cursor: pointer; appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%236b7491' stroke-width='1.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right .6rem center; padding-right: 1.8rem;
+      transition: border-color .18s;
+    }
+    .payout-select:focus { outline: none; border-color: var(--gold); }
+
+    .payout-checkbox-wrap {
+      display: flex; align-items: center; gap: .45rem; cursor: pointer;
+      font-size: .82rem; font-weight: 700; color: var(--muted);
+      letter-spacing: .06em; text-transform: uppercase; user-select: none;
+    }
+    .payout-checkbox-wrap input[type=checkbox] {
+      width: 15px; height: 15px; accent-color: var(--gold); cursor: pointer;
+    }
+
+    .payout-results {
+      display: none; margin-top: -.4rem; margin-bottom: 1.1rem;
+      padding: .85rem 1.1rem;
+      background: rgba(245,197,24,.06); border: 1px solid rgba(245,197,24,.2);
+      border-radius: 8px;
+    }
+    .payout-results.show { display: block; }
+    .payout-title {
+      font-size: .72rem; font-weight: 700; letter-spacing: .14em;
+      text-transform: uppercase; color: var(--gold); margin-bottom: .65rem;
+    }
+    .payout-row {
+      display: flex; align-items: center; gap: .75rem; margin-bottom: .4rem;
+    }
+    .payout-row:last-child { margin-bottom: 0; }
+    .payout-place-badge {
+      width: 26px; height: 26px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Bebas Neue', sans-serif; font-size: .85rem; flex-shrink: 0;
+    }
+    .payout-place-badge.p1 { background: rgba(245,197,24,.18); color: var(--gold); border: 1px solid rgba(245,197,24,.35); }
+    .payout-place-badge.p2 { background: rgba(176,190,197,.12); color: var(--silver); border: 1px solid rgba(176,190,197,.3); }
+    .payout-place-badge.p3 { background: rgba(205,127,50,.14); color: var(--bronze); border: 1px solid rgba(205,127,50,.3); }
+    .payout-name  { flex: 1; font-weight: 700; font-size: .92rem; }
+    .payout-amount {
+      font-family: 'Bebas Neue', sans-serif; font-size: 1.35rem; letter-spacing: .05em;
+      color: var(--gold);
+    }
+    .payout-pot-line {
+      font-size: .78rem; color: var(--muted); font-weight: 600; margin-bottom: .55rem;
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ── Header ────────────────────────────────────────────────── -->
+  <header>
+    <div class="header-flag">🏁</div>
+    <h1>{{ event_name }}</h1>
+    <div class="sub">Race Results</div>
+  </header>
+
+  <!-- ── Status banner ─────────────────────────────────────────── -->
+  {% if complete %}
+  <div class="status-banner final">
+    🏆&nbsp; Final Results — Event Complete
+  </div>
+  {% else %}
+  <div class="status-banner live">
+    <span class="pulse"></span>
+    Live Standings — Event In Progress
+  </div>
+  {% endif %}
+
+  <!-- ── Finalize / New Event actions ─────────────────────────── -->
+  {% if can_finalize %}
+  <div class="finalize-bar">
+    <form method="post" action="/event/{{ event_id }}/finalize"
+          onsubmit="return confirm('Finalize this event? This locks the results and marks the event as complete.')">
+      <button type="submit" class="btn-finalize">🏁&nbsp; Finalize Event</button>
+    </form>
+  </div>
+  {% elif complete %}
+  <div class="finalize-bar">
+    <a href="/event/new" class="btn-new-event">＋&nbsp; Start New Event</a>
+  </div>
+  {% endif %}
+
+  <!-- ── Nav ───────────────────────────────────────────────────── -->
+  <div class="nav-bar">
+    <a href="/event/{{ event_id }}/rounds/current">⬅ Current Round</a>
+    <a href="/event/{{ event_id }}/pairing">⚡ Pairing</a>
+    <a href="/event/{{ event_id }}/signups">📋 Signups</a>
+  </div>
+
+
+
+  <!-- ── Results ───────────────────────────────────────────────── -->
+  <main>
+    {% for class_name in order %}
+    {% set racers = standings[class_name] %}
+    <section class="class-section">
+
+      <div class="class-header">
+        <h2 class="class-title">{{ class_name }}</h2>
+        <span class="class-count">{{ racers | length }} racer{{ 's' if racers | length != 1 }}</span>
+      </div>
+
+      {% if racers | length >= 2 %}
+      {% set cls_id = class_name | replace(' ', '_') | lower %}
+      <div class="payout-bar"
+           data-cls="{{ cls_id }}"
+           data-count="{{ racers | length }}"
+           data-names="{{ racers | map(attribute='name') | join('||') }}">
+        <label>Places to pay</label>
+        <select class="payout-select" id="places_{{ cls_id }}">
+          <option value="">— Off —</option>
+          <option value="2">Top 2</option>
+          {% if racers | length >= 3 %}<option value="3">Top 3</option>{% endif %}
+        </select>
+
+        <label class="payout-checkbox-wrap">
+          <input type="checkbox" id="house_{{ cls_id }}">
+          Minus 15% house
+        </label>
+      </div>
+
+      <div class="payout-results" id="payout_{{ cls_id }}"></div>
+      {% endif %}
+
+      {% if not racers %}
+        <div class="empty-class">No racers registered for this class.</div>
+
+      {% else %}
+
+        <!-- Top 3 podium -->
+        {% set top3 = racers[:3] %}
+        <div class="podium">
+          {% for r in top3 %}
+          <div class="podium-card place-{{ r.place }}">
+            {% if r.place == 1 %}
+              <div class="medal">🥇</div>
+              <div class="place-label">1st Place</div>
+            {% elif r.place == 2 %}
+              <div class="medal">🥈</div>
+              <div class="place-label">2nd Place</div>
+            {% else %}
+              <div class="medal">🥉</div>
+              <div class="place-label">3rd Place</div>
+            {% endif %}
+            <div class="racer-name">{{ r.name }}</div>
+            <div class="racer-record">
+              {{ r.wins }} Win{{ 's' if r.wins != 1 }} &middot;
+              {% if r.losses == 0 %}
+                Undefeated
+              {% elif r.losses == 1 %}
+                1 Loss
+              {% else %}
+                {{ r.losses }} Losses
+              {% endif %}
+              {% if r.won_third_place %}
+                <div style="margin-top:.35rem;font-size:.72rem;color:#cd7f32;font-weight:700;letter-spacing:.08em;">🥉 WON TIEBREAKER</div>
+              {% endif %}
+            </div>
+          </div>
+          {% endfor %}
+
+          {# Pad empty slots if fewer than 3 racers #}
+          {% for _ in range(3 - top3 | length) %}
+          <div class="podium-card" style="opacity:.3; pointer-events:none;">
+            <div class="medal" style="filter:grayscale(1);">⬜</div>
+            <div class="place-label" style="color:var(--muted);">—</div>
+            <div class="racer-name" style="color:var(--muted);">TBD</div>
+          </div>
+          {% endfor %}
+        </div>
+
+        <!-- 4th and beyond -->
+        {% if racers | length > 3 %}
+        <table class="rest-table">
+          <thead>
+            <tr>
+              <th style="width:3rem;">Place</th>
+              <th>Racer</th>
+              <th>Wins</th>
+              <th>Losses</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in racers[3:] %}
+            <tr>
+              <td><span class="place-num">{{ r.place }}</span></td>
+              <td>{{ r.name }}</td>
+              <td style="color:#4caf50;font-weight:700;">{{ r.wins }}</td>
+              <td>
+                {% for _ in range(r.losses) %}<span class="loss-pip"></span>{% endfor %}
+                {{ r.losses }}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% endif %}
+
+      {% endif %}
+    </section>
+    {% endfor %}
+  </main>
+
+
+  <script>
+  function roundDown5(n) { return Math.floor(n / 5) * 5; }
+
+  function calcPayout(bar) {
+    const clsId      = bar.dataset.cls;
+    const entryCount = parseInt(bar.dataset.count);
+    const names      = bar.dataset.names.split('||');
+    const placesEl   = document.getElementById('places_' + clsId);
+    const houseEl    = document.getElementById('house_'  + clsId);
+    const outEl      = document.getElementById('payout_' + clsId);
+
+    const places = parseInt(placesEl.value) || 0;
+    if (!places) { outEl.classList.remove('show'); outEl.innerHTML = ''; return; }
+
+    let pot = entryCount * 10;
+    const houseOff = houseEl.checked;
+    if (houseOff) pot = pot * 0.85;
+
+    const pcts = places === 2 ? [0.80, 0.20] : [0.70, 0.20, 0.10];
+
+    // Round everyone DOWN to nearest $5, bump 1st up to cover any remainder
+    let down  = pcts.map(p => roundDown5(p * pot));
+    let remainder = Math.round(pot) - down.reduce((a, b) => a + b, 0);
+    remainder = Math.round(remainder / 5) * 5;
+    down[0] += remainder;
+
+    const badges = ['p1', 'p2', 'p3'];
+    const medals = ['1st', '2nd', '3rd'];
+
+    let potLine = `<div class="payout-pot-line">${entryCount} entries × $10 = $${entryCount * 10}`;
+    if (houseOff) potLine += ` &minus; 15% = <b>$${Math.round(pot)} pot</b>`;
+    potLine += `</div>`;
+
+    let rows = '';
+    for (let i = 0; i < places; i++) {
+      rows += `<div class="payout-row">
+        <div class="payout-place-badge ${badges[i]}">${medals[i]}</div>
+        <div class="payout-name">${names[i] || '—'}</div>
+        <div class="payout-amount">$${down[i]}</div>
+      </div>`;
+    }
+
+    outEl.innerHTML = `<div class="payout-title">💰 Payout Breakdown</div>${potLine}${rows}`;
+    outEl.classList.add('show');
+  }
+
+  // Wire up all payout bars once DOM is ready
+  document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('.payout-bar').forEach(bar => {
+      const clsId = bar.dataset.cls;
+      document.getElementById('places_' + clsId).addEventListener('change', () => calcPayout(bar));
+      document.getElementById('house_'  + clsId).addEventListener('change', () => calcPayout(bar));
+    });
+  });
+  </script>
+</body>
+</html>

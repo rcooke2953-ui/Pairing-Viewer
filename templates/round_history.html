@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Round History — {{ event_name }}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0d0f14; --surface: #161a23; --surface2: #1e2330;
+      --border: #2a3045; --text: #e8ecf4; --muted: #6b7491;
+      --accent: #e8232a; --gold: #f5c518; --radius: 10px;
+    }
+    body { background: var(--bg); color: var(--text); font-family: 'Barlow', sans-serif; min-height: 100vh; padding-bottom: 4rem; }
+
+    header {
+      position: relative; overflow: hidden; background: var(--surface);
+      border-bottom: 3px solid var(--accent); padding: 2rem 1.5rem 1.75rem; text-align: center;
+    }
+    header::before {
+      content: ''; position: absolute; inset: 0;
+      background-image: linear-gradient(45deg,rgba(255,255,255,.03) 25%,transparent 25%),linear-gradient(-45deg,rgba(255,255,255,.03) 25%,transparent 25%),linear-gradient(45deg,transparent 75%,rgba(255,255,255,.03) 75%),linear-gradient(-45deg,transparent 75%,rgba(255,255,255,.03) 75%);
+      background-size: 24px 24px; background-position: 0 0,0 12px,12px -12px,-12px 0; pointer-events: none;
+    }
+    header h1 { font-family: 'Bebas Neue', sans-serif; font-size: clamp(2rem,6vw,3.2rem); letter-spacing: .1em; }
+    header .sub { margin-top: .35rem; color: var(--muted); font-size: .85rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
+
+    .nav-bar { display: flex; justify-content: center; gap: .6rem; padding: 1.1rem 1rem; flex-wrap: wrap; }
+    .nav-bar a {
+      display: inline-flex; align-items: center; gap: .35rem; padding: .4rem .9rem;
+      border-radius: 6px; font-size: .82rem; font-weight: 700; letter-spacing: .08em;
+      text-transform: uppercase; text-decoration: none; background: var(--surface2);
+      color: var(--muted); border: 1px solid var(--border); transition: all .18s ease;
+    }
+    .nav-bar a:hover { background: var(--surface); color: var(--text); border-color: var(--accent); }
+
+    main { max-width: 780px; margin: 0 auto; padding: 0 1.25rem; }
+
+    /* ── Class section ─────────────────────────────────────────── */
+    .class-section { margin-bottom: 2rem; }
+    .class-title {
+      font-family: 'Bebas Neue', sans-serif; font-size: 1.6rem; letter-spacing: .1em;
+      border-bottom: 2px solid var(--border); padding-bottom: .5rem; margin-bottom: .85rem;
+    }
+
+    /* ── Round row ─────────────────────────────────────────────── */
+    .round-row {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 1rem 1.25rem;
+      margin-bottom: .65rem; display: flex; align-items: center; gap: 1rem;
+      transition: border-color .18s;
+    }
+    .round-row:hover { border-color: rgba(232,35,42,.3); }
+    .round-row.current { border-color: rgba(245,197,24,.3); background: rgba(245,197,24,.03); }
+
+    .round-num {
+      font-family: 'Bebas Neue', sans-serif; font-size: 1.3rem; letter-spacing: .08em;
+      min-width: 90px;
+    }
+
+    .round-info { flex: 1; }
+    .round-progress { font-size: .82rem; color: var(--muted); font-weight: 600; margin-top: .1rem; }
+
+    /* progress bar */
+    .prog-bar {
+      height: 4px; background: var(--surface2); border-radius: 2px;
+      margin-top: .35rem; overflow: hidden; width: 140px;
+    }
+    .prog-fill {
+      height: 100%; border-radius: 2px; background: var(--accent);
+      transition: width .3s ease;
+    }
+    .prog-fill.complete { background: #4caf50; }
+
+    .round-actions { display: flex; gap: .6rem; flex-shrink: 0; flex-wrap: wrap; }
+
+    .badge-current {
+      font-size: .7rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase;
+      padding: .2rem .65rem; border-radius: 999px;
+      background: rgba(245,197,24,.12); color: var(--gold); border: 1px solid rgba(245,197,24,.3);
+    }
+    .badge-complete {
+      font-size: .7rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase;
+      padding: .2rem .65rem; border-radius: 999px;
+      background: rgba(76,175,80,.1); color: #66bb6a; border: 1px solid rgba(76,175,80,.25);
+    }
+
+    .btn-view {
+      display: inline-flex; align-items: center; gap: .35rem;
+      padding: .45rem 1rem; border-radius: 6px; font-size: .82rem; font-weight: 700;
+      letter-spacing: .06em; text-decoration: none; border: 1px solid var(--border);
+      background: var(--surface2); color: var(--muted); transition: all .18s;
+    }
+    .btn-view:hover { background: var(--surface); color: var(--text); border-color: var(--accent); }
+
+    .btn-rollback {
+      display: inline-flex; align-items: center; gap: .35rem;
+      padding: .45rem 1rem; border-radius: 6px; font-size: .82rem; font-weight: 700;
+      letter-spacing: .06em; border: 1px solid rgba(232,35,42,.3);
+      background: rgba(232,35,42,.1); color: #ff5a60; cursor: pointer;
+      transition: all .18s; font-family: 'Barlow', sans-serif;
+    }
+    .btn-rollback:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+    .empty-msg {
+      text-align: center; padding: 2rem; color: var(--muted);
+      font-size: .9rem; border: 1px dashed var(--border); border-radius: var(--radius);
+    }
+
+    /* ── Rollback confirm modal ────────────────────────────────── */
+    #rollbackModal {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,.75);
+      z-index: 100; align-items: center; justify-content: center;
+    }
+    #rollbackModal.show { display: flex; }
+    #rollbackBox {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 2rem 2.25rem; max-width: 420px; width: 90%;
+    }
+    #rollbackBox h2 {
+      font-family: 'Bebas Neue', sans-serif; font-size: 1.5rem; letter-spacing: .1em;
+      color: #ff5a60; margin-bottom: .6rem;
+    }
+    #rollbackBox p { font-size: .9rem; color: var(--muted); line-height: 1.6; margin-bottom: 1.25rem; }
+    #rollbackBox strong { color: var(--text); }
+    .modal-btns { display: flex; gap: .75rem; justify-content: flex-end; }
+    .btn-cancel {
+      padding: .55rem 1.25rem; border-radius: 6px; font-size: .88rem; font-weight: 700;
+      border: 1px solid var(--border); background: var(--surface2); color: var(--muted);
+      cursor: pointer; transition: all .18s; font-family: 'Barlow', sans-serif;
+    }
+    .btn-cancel:hover { color: var(--text); border-color: var(--muted); }
+    .btn-confirm-rollback {
+      padding: .55rem 1.4rem; border-radius: 6px; font-size: .88rem; font-weight: 700;
+      border: none; background: var(--accent); color: #fff;
+      cursor: pointer; transition: all .18s; font-family: 'Barlow', sans-serif;
+    }
+    .btn-confirm-rollback:hover { background: #ff3d44; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div style="font-size:1.8rem;margin-bottom:.2rem;">📜</div>
+  <h1>{{ event_name }}</h1>
+  <div class="sub">Round History</div>
+</header>
+
+<div class="nav-bar">
+  <a href="/event/{{event_id}}">⚙ Settings</a>
+  <a href="/event/{{event_id}}/signups">📋 Signups</a>
+  <a href="/event/{{event_id}}/pairing">⚡ Pairing</a>
+  <a href="/event/{{event_id}}/rounds/current">🏁 Current</a>
+  <a href="/event/{{event_id}}/results">📊 Results</a>
+</div>
+
+<main>
+  {% if not history %}
+    <div class="empty-msg">No rounds have been generated yet.</div>
+  {% endif %}
+
+  {% for section in history %}
+  <div class="class-section">
+    <div class="class-title">{{ section.class_name }}</div>
+
+    {% for r in section.rounds %}
+    <div class="round-row {% if r.is_current %}current{% endif %}">
+
+      <div class="round-num">Round {{ r.round_number }}</div>
+
+      <div class="round-info">
+        <div class="round-progress">
+          {% if r.total == 0 %}
+            No matches
+          {% elif r.complete == r.total %}
+            All {{ r.total }} match{{ 'es' if r.total != 1 }} complete
+          {% else %}
+            {{ r.complete }} / {{ r.total }} match{{ 'es' if r.total != 1 }} complete
+          {% endif %}
+        </div>
+        {% if r.total > 0 %}
+        <div class="prog-bar">
+          <div class="prog-fill {% if r.complete == r.total %}complete{% endif %}"
+               style="width: {{ ((r.complete / r.total) * 100)|int }}%"></div>
+        </div>
+        {% endif %}
+      </div>
+
+      <div class="round-actions">
+        {% if r.is_current %}
+          <span class="badge-current">▶ Current</span>
+        {% elif r.complete == r.total %}
+          <span class="badge-complete">✓ Done</span>
+        {% endif %}
+
+        <a href="{{ r.url }}" class="btn-view">👁 View</a>
+
+        {% if r.can_rollback %}
+        <button class="btn-rollback"
+                onclick="confirmRollback('{{ section.class_name }}', {{ r.round_number }}, '{{ r.rollback_url }}')">
+          ↩ Rollback
+        </button>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endfor %}
+</main>
+
+<!-- Rollback confirm modal -->
+<div id="rollbackModal">
+  <div id="rollbackBox">
+    <h2>⚠ Rollback Round</h2>
+    <p id="rollbackMsg">—</p>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <form id="rollbackForm" method="POST">
+        <button type="submit" class="btn-confirm-rollback">↩ Yes, Rollback</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+function confirmRollback(className, roundNum, url) {
+  document.getElementById('rollbackMsg').innerHTML =
+    `This will <strong>delete all rounds after Round ${roundNum}</strong> for <strong>${className}</strong> and reset Round ${roundNum}'s results so you can re-enter them.<br><br>Loss counts will be restored automatically. You can re-pair the next round after making corrections.`;
+  document.getElementById('rollbackForm').action = url;
+  document.getElementById('rollbackModal').classList.add('show');
+}
+function closeModal() {
+  document.getElementById('rollbackModal').classList.remove('show');
+}
+// Close on backdrop click
+document.getElementById('rollbackModal').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+</script>
+
+</body>
+</html>

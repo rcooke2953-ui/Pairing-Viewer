@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Signups — {{ event_name }}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0d0f14; --surface: #161a23; --surface2: #1e2330;
+      --border: #2a3045; --text: #e8ecf4; --muted: #6b7491;
+      --accent: #e8232a; --radius: 10px;
+    }
+    body { background: var(--bg); color: var(--text); font-family: 'Barlow', sans-serif; min-height: 100vh; padding-bottom: 4rem; }
+
+    header {
+      position: relative; overflow: hidden; background: var(--surface);
+      border-bottom: 3px solid var(--accent); padding: 2rem 1.5rem 1.75rem; text-align: center;
+    }
+    header::before {
+      content: ''; position: absolute; inset: 0;
+      background-image: linear-gradient(45deg,rgba(255,255,255,.03) 25%,transparent 25%),linear-gradient(-45deg,rgba(255,255,255,.03) 25%,transparent 25%),linear-gradient(45deg,transparent 75%,rgba(255,255,255,.03) 75%),linear-gradient(-45deg,transparent 75%,rgba(255,255,255,.03) 75%);
+      background-size: 24px 24px; background-position: 0 0,0 12px,12px -12px,-12px 0; pointer-events: none;
+    }
+    header h1 { font-family: 'Bebas Neue', sans-serif; font-size: clamp(2rem,6vw,3.2rem); letter-spacing: .1em; }
+    header .sub { margin-top: .35rem; color: var(--muted); font-size: .85rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
+
+    .nav-bar { display: flex; justify-content: center; gap: .6rem; padding: 1.1rem 1rem; flex-wrap: wrap; }
+    .nav-bar a {
+      display: inline-flex; align-items: center; gap: .35rem; padding: .4rem .9rem;
+      border-radius: 6px; font-size: .82rem; font-weight: 700; letter-spacing: .08em;
+      text-transform: uppercase; text-decoration: none; background: var(--surface2);
+      color: var(--muted); border: 1px solid var(--border); transition: all .18s ease;
+    }
+    .nav-bar a:hover { background: var(--surface); color: var(--text); border-color: var(--accent); }
+
+    main { max-width: 1100px; margin: 0 auto; padding: 0 1.25rem; }
+
+    .add-bar {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 1.1rem 1.25rem; margin-bottom: 1.5rem;
+      display: flex; gap: .75rem; align-items: center; flex-wrap: wrap;
+    }
+    .add-bar select, .add-bar input[type="text"] {
+      padding: .6rem .9rem; background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 6px; color: var(--text); font-family: 'Barlow', sans-serif; font-size: .95rem;
+      transition: border-color .18s; appearance: none;
+    }
+    .add-bar select { min-width: 160px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236b7491' stroke-width='1.8' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right .8rem center; padding-right: 2.2rem; }
+    .add-bar input[type="text"] { flex: 1; min-width: 180px; }
+    .add-bar select:focus, .add-bar input:focus { outline: none; border-color: var(--accent); }
+
+    .btn-add {
+      padding: .6rem 1.4rem; background: var(--accent); color: #fff; border: none;
+      border-radius: 6px; font-family: 'Barlow', sans-serif; font-size: .95rem; font-weight: 700;
+      cursor: pointer; transition: background .18s, transform .15s;
+    }
+    .btn-add:hover { background: #ff3d44; transform: translateY(-1px); }
+
+    .locked-msg {
+      display: flex; align-items: center; gap: .5rem; padding: .65rem 1rem;
+      background: rgba(232,35,42,.08); border: 1px solid rgba(232,35,42,.2);
+      border-radius: 6px; color: #ff5a60; font-size: .88rem; font-weight: 600;
+    }
+
+    .error-box {
+      display: flex; align-items: center; gap: .6rem; background: rgba(232,35,42,.1);
+      border: 1px solid rgba(232,35,42,.3); border-radius: 8px; padding: .7rem 1rem;
+      margin-bottom: 1rem; color: #ff5a60; font-size: .9rem; font-weight: 600;
+    }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1rem; }
+
+    .class-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); overflow: hidden;
+    }
+    .class-card-header {
+      padding: .8rem 1rem; background: var(--surface2); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .class-name { font-family: 'Bebas Neue', sans-serif; font-size: 1.2rem; letter-spacing: .08em; }
+    .class-count {
+      font-size: .72rem; font-weight: 700; color: var(--muted);
+      letter-spacing: .1em; text-transform: uppercase;
+      background: var(--bg); padding: .2rem .6rem; border-radius: 999px; border: 1px solid var(--border);
+    }
+
+    .racer-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: .65rem 1rem; border-bottom: 1px solid var(--border); gap: .5rem;
+    }
+    .racer-row:last-child { border-bottom: none; }
+    .racer-name { font-weight: 700; font-size: .95rem; }
+    .racer-meta { font-size: .75rem; color: var(--muted); margin-top: .1rem; }
+
+    .empty-msg { padding: 1.2rem 1rem; color: var(--muted); font-size: .88rem; text-align: center; }
+
+    .btn-delete {
+      padding: .35rem .75rem; background: rgba(232,35,42,.15); color: #ff5a60;
+      border: 1px solid rgba(232,35,42,.25); border-radius: 5px; font-size: .78rem;
+      font-weight: 700; cursor: pointer; transition: all .18s; white-space: nowrap; flex-shrink: 0;
+    }
+    .btn-delete:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+    /* ── Next step footer ─────────────────────────────────────── */
+    .next-bar {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: linear-gradient(to top, var(--bg) 60%, transparent);
+      padding: 1.2rem 1.5rem 1.4rem;
+      display: flex; justify-content: flex-end; align-items: center;
+      gap: 1rem; pointer-events: none; z-index: 50;
+    }
+    .next-bar > * { pointer-events: auto; }
+    .next-label {
+      font-size: .78rem; font-weight: 700; letter-spacing: .1em;
+      text-transform: uppercase; color: var(--muted);
+    }
+    .btn-next {
+      display: inline-flex; align-items: center; gap: .5rem;
+      padding: .7rem 1.8rem;
+      background: var(--surface); color: var(--text);
+      border: 1px solid var(--border); border-radius: 8px;
+      font-family: 'Bebas Neue', sans-serif; font-size: 1.2rem;
+      letter-spacing: .12em; text-decoration: none; cursor: pointer;
+      transition: background .18s, border-color .18s, transform .15s, box-shadow .15s;
+      box-shadow: 0 4px 18px rgba(0,0,0,.5);
+    }
+    .btn-next:hover {
+      background: var(--accent); border-color: var(--accent);
+      transform: translateY(-2px); box-shadow: 0 6px 24px rgba(232,35,42,.45);
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div style="font-size:1.8rem;margin-bottom:.2rem;">📋</div>
+  <h1>{{ event_name }}</h1>
+  <div class="sub">Signups</div>
+</header>
+
+<div class="nav-bar">
+  <a href="/event/{{event_id}}">⚙ Settings</a>
+  <a href="/event/{{event_id}}/pairing">⚡ Pairing</a>
+  <a href="/event/{{event_id}}/rounds/current">🏁 Rounds</a>
+  <a href="/event/{{event_id}}/results">📊 Results</a>
+  <a href="/event/{{event_id}}/signups/tv" target="_blank">📺 Signup TV</a>
+</div>
+
+<main>
+  {% if error %}
+  <div class="error-box">⚠ {{ error }}</div>
+  {% endif %}
+
+  <div class="add-bar">
+    <select id="addClass">
+      {% for c in classes %}<option value="{{c}}">{{c}}</option>{% endfor %}
+    </select>
+    <input id="addName" type="text" placeholder="Racer name" autocomplete="off"
+           onkeydown="if(event.key==='Enter'){event.preventDefault();addRacer();}">
+    <button class="btn-add" onclick="addRacer()">＋ Add Racer</button>
+    <span id="addError" style="color:#ff5a60;font-size:.85rem;font-weight:700;display:none;"></span>
+  </div>
+
+  <div class="grid">
+    {% for c in classes %}
+    <div class="class-card" id="card-{{ c | replace(' ', '_') | lower }}">
+      <div class="class-card-header">
+        <span class="class-name">{{ c }}</span>
+        <span class="class-count" id="count-{{ c | replace(' ', '_') | lower }}">{{ rosters[c]|length }} racer{{ 's' if rosters[c]|length != 1 }}</span>
+      </div>
+
+      {% if rosters[c]|length == 0 %}
+        <div class="empty-msg">No racers yet</div>
+      {% else %}
+        {% for r in rosters[c] %}
+        <div class="racer-row" id="racer-{{ r['id'] }}">
+          <div>
+            <div class="racer-name">{{ r["name"] }}</div>
+            <div class="racer-meta">{{ r["losses"] }} loss{{ 'es' if r["losses"] != 1 }} · {{ r["byes_received"] }} bye{{ 's' if r["byes_received"] != 1 }}</div>
+          </div>
+          <form method="POST" action="/event/{{event_id}}/racers/{{ r['id'] }}/delete"
+                onsubmit="return confirm('Remove {{ r['name'] }} from {{ c }}?')">
+            <button type="submit" class="btn-delete">Remove</button>
+          </form>
+        </div>
+        {% endfor %}
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</main>
+
+<script>
+const EVENT_ID = {{ event_id }};
+
+async function addRacer() {
+  const classEl = document.getElementById('addClass');
+  const nameEl  = document.getElementById('addName');
+  const errEl   = document.getElementById('addError');
+  const className = classEl.value;
+  const name = nameEl.value.trim();
+
+  errEl.style.display = 'none';
+  if (!name) { nameEl.focus(); return; }
+
+  const res = await fetch(`/event/${EVENT_ID}/racers/add`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ class_name: className, name })
+  });
+  const data = await res.json();
+
+  if (!data.ok) {
+    errEl.textContent = data.error || 'Error adding racer.';
+    errEl.style.display = 'inline';
+    nameEl.select();
+    nameEl.focus();
+    return;
+  }
+
+  // Clear and refocus immediately
+  nameEl.value = '';
+  nameEl.focus();
+
+  // Update roster card live
+  const slug = className.replace(/ /g, '_').toLowerCase();
+  const card = document.getElementById('card-' + slug);
+  if (!card) return;
+
+  // Remove "No racers yet" if present
+  const empty = card.querySelector('.empty-msg');
+  if (empty) empty.remove();
+
+  // Build new row
+  const row = document.createElement('div');
+  row.className = 'racer-row';
+  row.id = 'racer-' + data.id;
+  row.innerHTML = `
+    <div>
+      <div class="racer-name">${data.name}</div>
+      <div class="racer-meta">0 losses · 0 byes</div>
+    </div>
+    <form method="POST" action="/event/${EVENT_ID}/racers/${data.id}/delete"
+          onsubmit="return confirm('Remove ${data.name} from ${className}?')">
+      <button type="submit" class="btn-delete">Remove</button>
+    </form>`;
+
+  // Insert alphabetically
+  const nameLower = name.toLowerCase();
+  const rows = [...card.querySelectorAll('.racer-row')];
+  const after = rows.find(r => r.querySelector('.racer-name').textContent.toLowerCase() > nameLower);
+  if (after) card.insertBefore(row, after);
+  else card.appendChild(row);
+
+  // Update count badge
+  const countEl = document.getElementById('count-' + slug);
+  if (countEl) {
+    const n = card.querySelectorAll('.racer-row').length;
+    countEl.textContent = n + (n === 1 ? ' racer' : ' racers');
+  }
+}
+
+// Autofocus on load
+window.addEventListener('load', () => {
+  const el = document.getElementById('addName');
+  if (el) el.focus();
+});
+</script>
+  <div class="next-bar">
+    <span class="next-label">Ready to pair?</span>
+    <a href="/event/{{ event_id }}/pairing" class="btn-next">Pairing ▶</a>
+  </div>
+</body>
+</html>

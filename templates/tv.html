@@ -1,0 +1,731 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ event_name }} — Live Matchups</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:      #0a0c11;
+      --surface: #0f1520;
+      --surface2:#16202e;
+      --border:  #1e2a3a;
+      --text:    #e8ecf4;
+      --muted:   #5a6480;
+      --accent:  #e8232a;
+      --gold:    #f5c518;
+      --green:   #2d6a3f;
+      --green-bright: #4caf50;
+    }
+
+    html, body {
+      height: 100%; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: 'Barlow', sans-serif;
+    }
+
+    /* ── Header bar ─────────────────────────────────────────────── */
+    .header {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 20;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: .75rem 2rem;
+      background: var(--surface);
+      border-bottom: 3px solid var(--accent);
+    }
+    .header::before {
+      content: ''; position: absolute; inset: 0; pointer-events: none;
+      background-image:
+        linear-gradient(45deg,rgba(255,255,255,.025) 25%,transparent 25%),
+        linear-gradient(-45deg,rgba(255,255,255,.025) 25%,transparent 25%),
+        linear-gradient(45deg,transparent 75%,rgba(255,255,255,.025) 75%),
+        linear-gradient(-45deg,transparent 75%,rgba(255,255,255,.025) 75%);
+      background-size: 20px 20px;
+      background-position: 0 0,0 10px,10px -10px,-10px 0;
+    }
+    .header-left { display: flex; align-items: baseline; gap: 1rem; }
+    .header-title {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(1.6rem, 4vw, 2.6rem);
+      letter-spacing: .1em; line-height: 1;
+    }
+    .header-sub {
+      font-size: .8rem; font-weight: 700; letter-spacing: .14em;
+      text-transform: uppercase; color: var(--muted);
+    }
+    .live-pill {
+      display: flex; align-items: center; gap: .45rem;
+      padding: .28rem .85rem; border-radius: 999px;
+      background: rgba(232,35,42,.12); border: 1px solid rgba(232,35,42,.3);
+      font-size: .72rem; font-weight: 800; letter-spacing: .14em;
+      text-transform: uppercase; color: #ff5a60;
+    }
+    .live-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: #ff5a60;
+      animation: blink 1.1s ease-in-out infinite;
+    }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.2} }
+
+    /* ── Scroll container ───────────────────────────────────────── */
+    .scroll-viewport {
+      position: fixed;
+      top: 80px;   /* below header */
+      bottom: 0; left: 0; right: 0;
+      overflow: hidden;
+    }
+
+    /* The track holds two copies of content for seamless looping */
+    .scroll-track {
+      display: flex; flex-direction: column;
+      /* animation applied via JS once height is known */
+    }
+
+    @keyframes scroll-up {
+      from { transform: translateY(0); }
+      to   { transform: translateY(-50%); }
+    }
+
+    /* ── Class section ──────────────────────────────────────────── */
+    .class-section {
+      padding: 1.2rem 2rem .5rem;
+    }
+    .class-label {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(1.1rem, 2.5vw, 1.6rem);
+      letter-spacing: .14em; color: var(--muted);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: .35rem; margin-bottom: .85rem;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .round-tag {
+      font-size: .72rem; font-weight: 700; letter-spacing: .1em;
+      padding: .22rem .65rem; border-radius: 999px;
+      background: var(--surface2); border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    /* ── Match card ─────────────────────────────────────────────── */
+    .match-card {
+      display: flex; align-items: stretch;
+      border: 2px solid var(--border); border-radius: 14px;
+      background: var(--surface); overflow: hidden;
+      margin-bottom: .65rem;
+      transition: border-color .3s, background .3s;
+    }
+    .match-card.complete {
+      background: #0a1a0f; border-color: var(--green);
+      opacity: .85;
+    }
+    .match-card.nextup {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 3px rgba(245,197,24,.2),
+                  0 0 20px rgba(245,197,24,.1);
+    }
+    .match-card.third-place { border-color: rgba(205,127,50,.5); }
+
+    .match-num {
+      width: clamp(52px, 7vw, 80px); flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      background: var(--surface2); border-right: 1px solid var(--border);
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(.9rem, 2vw, 1.3rem); letter-spacing: .08em;
+      color: var(--text);
+    }
+
+    .lanes {
+      flex: 1; display: flex; align-items: stretch;
+    }
+    .lane {
+      flex: 1; padding: clamp(.6rem, 1.5vw, 1rem) clamp(.8rem, 2vw, 1.3rem);
+      display: flex; flex-direction: column; justify-content: center;
+    }
+    .lane + .lane { border-left: 1px solid var(--border); }
+    .lane-label {
+      font-size: clamp(.6rem, 1.2vw, .72rem); font-weight: 700;
+      letter-spacing: .14em; text-transform: uppercase; color: var(--text);
+      margin-bottom: .2rem;
+    }
+    .lane-name {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(1.3rem, 3.5vw, 2.2rem);
+      letter-spacing: .04em; line-height: 1;
+    }
+    .lane-name.bye { color: var(--text); font-size: clamp(1rem, 2.5vw, 1.5rem); }
+    .lane.winner .lane-label::after { content: ' · WINNER'; color: var(--gold); letter-spacing: .12em; }
+    .lane.winner .lane-name { color: var(--gold); }
+    .lane.winner { background: rgba(245,197,24,.04); }
+    .lane.loser  .lane-name { opacity: .45; }
+    .lane.loser  { opacity: .7; }
+
+    .vs-col {
+      display: flex; align-items: center; justify-content: center;
+      padding: 0 clamp(.4rem, 1vw, .8rem);
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(.9rem, 2vw, 1.3rem); color: var(--text);
+    }
+
+    .status-col {
+      width: clamp(80px, 12vw, 150px); flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      padding: 0 .5rem;
+      border-left: 1px solid var(--border);
+    }
+    .pill {
+      padding: .3rem .7rem; border-radius: 999px;
+      font-size: clamp(.6rem, 1.2vw, .75rem); font-weight: 800;
+      letter-spacing: .1em; text-transform: uppercase; text-align: center;
+    }
+    .pill.pending  { background: var(--surface2); color: var(--text);         border: 1px solid var(--border); }
+    .pill.nextup   { background: rgba(245,197,24,.15); color: var(--gold);     border: 1px solid rgba(245,197,24,.4); }
+    .pill.complete { background: rgba(45,106,63,.25);  color: var(--green-bright); border: 1px solid rgba(45,106,63,.45); }
+    .pill.bye      { background: rgba(107,116,145,.15); color: var(--text);    border: 1px solid var(--border); }
+    .pill.third    { background: rgba(205,127,50,.15); color: #cd7f32;         border: 1px solid rgba(205,127,50,.35); }
+
+    /* Spacer at bottom of each copy so the loop doesn't feel abrupt */
+    .scroll-spacer { height: 2rem; }
+
+    .updated-pill {
+      display: flex; align-items: center; gap: .4rem;
+      padding: .22rem .75rem; border-radius: 999px;
+      background: rgba(107,116,145,.12); border: 1px solid var(--border);
+      font-size: .68rem; font-weight: 700; letter-spacing: .1em;
+      text-transform: uppercase; color: var(--muted);
+    }
+
+    /* flash green briefly when data refreshes */
+    @keyframes flash-update {
+      0%   { border-color: rgba(76,175,80,.7); color: #66bb6a; background: rgba(76,175,80,.15); }
+      100% { border-color: var(--border);       color: var(--muted);  background: rgba(107,116,145,.12); }
+    }
+    .updated-pill.flash { animation: flash-update 1.2s ease forwards; }
+
+    /* ── Next-up panel ─────────────────────────────────────────── */
+    #nextup-bar {
+      position: fixed; left: 0; right: 0; z-index: 19;
+      background: var(--surface2);
+      border-bottom: 2px solid var(--border);
+      padding: .6rem 1.5rem .55rem;
+    }
+
+    .nextup-row {
+      display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;
+    }
+
+    .nextup-heading {
+      font-size: .68rem; font-weight: 800; letter-spacing: .18em;
+      text-transform: uppercase; color: var(--gold);
+      white-space: nowrap; flex-shrink: 0;
+    }
+
+    .nextup-match {
+      display: flex; align-items: center; gap: .55rem; flex-shrink: 0;
+    }
+    .nextup-name {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(1.1rem, 2.5vw, 1.6rem);
+      letter-spacing: .06em; line-height: 1; color: var(--text);
+    }
+    .nextup-vs {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: .9rem; color: var(--muted); letter-spacing: .1em;
+    }
+    .nextup-class-tag {
+      font-size: .65rem; font-weight: 800; letter-spacing: .12em;
+      text-transform: uppercase; color: var(--accent);
+      background: rgba(232,35,42,.1); border: 1px solid rgba(232,35,42,.25);
+      padding: .15rem .55rem; border-radius: 4px; flex-shrink: 0;
+    }
+
+    .nextup-divider {
+      width: 1px; height: 1.4rem; background: var(--border); flex-shrink: 0;
+    }
+
+    .pending-heading {
+      font-size: .65rem; font-weight: 800; letter-spacing: .15em;
+      text-transform: uppercase; color: var(--muted);
+      white-space: nowrap; flex-shrink: 0;
+    }
+    .pending-chips {
+      display: flex; gap: .4rem; flex-wrap: wrap; align-items: center;
+    }
+    .pending-chip {
+      font-size: .72rem; font-weight: 700; letter-spacing: .05em;
+      padding: .2rem .6rem; border-radius: 4px;
+      background: var(--surface); border: 1px solid var(--border);
+      color: var(--text); white-space: nowrap;
+    }
+    .pending-chip.is-next {
+      border-color: rgba(245,197,24,.4);
+      background: rgba(245,197,24,.08);
+      color: var(--gold);
+    }
+    .no-pending {
+      font-size: .78rem; color: var(--green-bright); font-weight: 700;
+      letter-spacing: .08em;
+    }
+
+    .timer-display {
+      display: flex; align-items: center; gap: .5rem;
+      margin-left: auto; flex-shrink: 0;
+    }
+    .timer-display-label {
+      font-size: .65rem; font-weight: 800; letter-spacing: .14em;
+      text-transform: uppercase; color: var(--muted); white-space: nowrap;
+    }
+    #tvTimerClock {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(1.2rem, 3vw, 1.8rem);
+      letter-spacing: .06em; color: var(--gold); line-height: 1;
+      min-width: 3.8rem; text-align: right;
+    }
+    #tvTimerClock.urgent { color: var(--accent); }
+    #tvTimerClock.idle   { color: var(--muted); }
+    .timer-type-tag {
+      font-size: .6rem; font-weight: 800; letter-spacing: .1em;
+      text-transform: uppercase; padding: .15rem .45rem; border-radius: 3px;
+      border: 1px solid var(--border); color: var(--muted);
+    }
+    .timer-type-tag.staging { color: var(--accent); border-color: rgba(232,35,42,.3); background: rgba(232,35,42,.08); }
+  </style>
+</head>
+<body>
+
+<!-- ── Header ─────────────────────────────────────────────────── -->
+<div class="header">
+  <div class="header-left">
+    <div class="header-title">{{ event_name }}</div>
+    <div class="header-sub">
+      {% if class_name %}
+        {{ class_name }} · Round {{ round_number }}
+      {% else %}
+        Live Matchups
+      {% endif %}
+    </div>
+  </div>
+  <div style="display:flex;align-items:center;gap:.65rem;">
+    <div class="updated-pill" id="updatedPill" style="display:none;">
+      <span id="updatedText">—</span>
+    </div>
+    <div class="live-pill">
+      <span class="live-dot"></span> Live
+    </div>
+  </div>
+</div>
+
+<!-- ── Next-up panel ─────────────────────────────────────────── -->
+<div id="nextup-bar">
+  <div style="display:flex;align-items:center;gap:.75rem;flex-wrap:wrap;">
+    <div class="nextup-row" id="nextupContent" style="flex:1;min-width:0;">
+      <span class="nextup-heading">Next Up</span>
+      <span class="nextup-name" style="color:var(--muted)">—</span>
+    </div>
+    <div class="timer-display" id="tvTimerDisplay" style="display:none;">
+      <span class="timer-type-tag" id="tvTimerTypeTag">Between</span>
+      <span class="timer-display-label">Next in</span>
+      <span id="tvTimerClock" class="idle">—</span>
+    </div>
+  </div>
+</div>
+
+<!-- ── Rolling viewport ──────────────────────────────────────── -->
+<div class="scroll-viewport" id="scrollViewport">
+  <div class="scroll-track" id="track">
+
+    <!-- COPY A -->
+    <div id="copyA">
+      {% if sections %}
+        {% for sec in sections %}
+        <div class="class-section">
+          <div class="class-label">
+            {{ sec.class_name }}
+            <span class="round-tag">Round {{ sec.round_number }}</span>
+          </div>
+          {% for m in sec.matches %}
+            {% set is_next = (sec.next_up_id and m.id == sec.next_up_id) %}
+            <div class="match-card
+              {{ 'complete' if m.status=='complete' else 'pending' }}
+              {{ 'nextup' if is_next else '' }}
+              {{ 'third-place' if m.is_third_place else '' }}">
+              <div class="match-num">P{{ loop.index }}</div>
+              {% if m.status == 'complete' and m.winner_racer_id %}
+                {% set left_won  = (m.winner_racer_id == m.lane_left_racer_id) %}
+                {% set right_won = not left_won %}
+              {% else %}
+                {% set left_won  = false %}
+                {% set right_won = false %}
+              {% endif %}
+              <div class="lanes">
+                <div class="lane {{ 'winner' if left_won else ('loser' if right_won else '') }}">
+                  <div class="lane-label">Left</div>
+                  <div class="lane-name">{{ m.left_name or '—' }}</div>
+                </div>
+                <div class="vs-col">VS</div>
+                <div class="lane {{ 'winner' if right_won else ('loser' if left_won else '') }}">
+                  <div class="lane-label">Right</div>
+                  <div class="lane-name {{ 'bye' if m.is_bye else '' }}">
+                    {{ m.right_name or ('BYE' if m.is_bye else '—') }}
+                  </div>
+                </div>
+              </div>
+              <div class="status-col">
+                {% if m.is_third_place and m.status != 'complete' %}
+                  <span class="pill third">🥉 3rd</span>
+                {% elif m.is_bye %}
+                  <span class="pill bye">BYE</span>
+                {% elif m.status == 'complete' %}
+                  <span class="pill complete">✓ Done</span>
+                {% elif is_next %}
+                  <span class="pill nextup">▶ Next</span>
+                {% else %}
+                  <span class="pill pending">Pending</span>
+                {% endif %}
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+        {% endfor %}
+      {% else %}
+        {# Single-class fallback (linked from round page) #}
+        <div class="class-section">
+          <div class="class-label">
+            {{ class_name }}
+            <span class="round-tag">Round {{ round_number }}</span>
+          </div>
+          {% for m in matches %}
+            {% set is_next = (next_up_id and m.id == next_up_id) %}
+            <div class="match-card
+              {{ 'complete' if m.status=='complete' else 'pending' }}
+              {{ 'nextup' if is_next else '' }}
+              {{ 'third-place' if m.is_third_place else '' }}">
+              <div class="match-num">P{{ loop.index }}</div>
+              {% if m.status == 'complete' and m.winner_racer_id %}
+                {% set left_won  = (m.winner_racer_id == m.lane_left_racer_id) %}
+                {% set right_won = not left_won %}
+              {% else %}
+                {% set left_won  = false %}
+                {% set right_won = false %}
+              {% endif %}
+              <div class="lanes">
+                <div class="lane {{ 'winner' if left_won else ('loser' if right_won else '') }}">
+                  <div class="lane-label">Left</div>
+                  <div class="lane-name">{{ m.left_name or '—' }}</div>
+                </div>
+                <div class="vs-col">VS</div>
+                <div class="lane {{ 'winner' if right_won else ('loser' if left_won else '') }}">
+                  <div class="lane-label">Right</div>
+                  <div class="lane-name {{ 'bye' if m.is_bye else '' }}">
+                    {{ m.right_name or ('BYE' if m.is_bye else '—') }}
+                  </div>
+                </div>
+              </div>
+              <div class="status-col">
+                {% if m.is_bye %}
+                  <span class="pill bye">BYE</span>
+                {% elif m.status == 'complete' %}
+                  <span class="pill complete">✓ Done</span>
+                {% elif is_next %}
+                  <span class="pill nextup">▶ Next</span>
+                {% else %}
+                  <span class="pill pending">Pending</span>
+                {% endif %}
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+      <div class="scroll-spacer"></div>
+    </div>
+
+    <!-- COPY B (duplicate for seamless loop) — filled by JS -->
+    <div id="copyB"></div>
+
+  </div>
+</div>
+
+<script>
+  // ── Config ───────────────────────────────────────────────────────
+  const REFRESH_MS   = 5000;   // poll the JSON endpoint every 5 s
+  const SCROLL_SPEED = 40;     // px / second
+  const EVENT_ID     = {{ event_id }};
+
+  // ── DOM refs ─────────────────────────────────────────────────────
+  const track         = document.getElementById('track');
+  const copyA         = document.getElementById('copyA');
+  const copyB         = document.getElementById('copyB');
+  const headerSub     = document.querySelector('.header-sub');
+  const updatedPill   = document.getElementById('updatedPill');
+  const updatedText   = document.getElementById('updatedText');
+  const nextupBar     = document.getElementById('nextup-bar');
+  const nextupContent = document.getElementById('nextupContent');
+  const scrollVP      = document.getElementById('scrollViewport');
+
+  // ── Dynamic top offset (header + nextup bar) ─────────────────────
+  function updateScrollTop() {
+    const headerH  = document.querySelector('.header').offsetHeight;
+    const nextupH  = nextupBar.offsetHeight;
+    nextupBar.style.top = headerH + 'px';
+    scrollVP.style.top  = (headerH + nextupH) + 'px';
+  }
+  updateScrollTop();
+  window.addEventListener('resize', updateScrollTop);
+
+  // ── Next-up renderer ─────────────────────────────────────────────
+  function renderNextUp(sections) {
+    if (!sections || sections.length === 0) {
+      nextupContent.innerHTML = '<span class="nextup-heading">Next Up</span><span class="nextup-name" style="color:var(--muted)">—</span>';
+      return;
+    }
+
+    // Find first pending non-bye match across all sections (class order preserved)
+    let nextMatch = null, nextClass = null, nextRound = null;
+    for (const sec of sections) {
+      const m = sec.matches.find(m => m.status === 'pending' && !m.is_bye);
+      if (m) { nextMatch = m; nextClass = sec.class_name; nextRound = sec.round_number; break; }
+    }
+
+    // All pending non-bye matches (for "still to run")
+    const allPending = [];
+    for (const sec of sections) {
+      for (const m of sec.matches) {
+        if (m.status === 'pending' && !m.is_bye) {
+          allPending.push({ m, class_name: sec.class_name });
+        }
+      }
+    }
+
+    let html = '';
+
+    if (nextMatch) {
+      html += `<span class="nextup-heading">▶ Next Up</span>`;
+      html += `<span class="nextup-class-tag">${nextClass} · R${nextRound}</span>`;
+      html += `<div class="nextup-match">
+        <span class="nextup-name">${nextMatch.left_name || '—'}</span>
+        <span class="nextup-vs">VS</span>
+        <span class="nextup-name">${nextMatch.right_name || '—'}</span>
+      </div>`;
+    } else {
+      html += `<span class="nextup-heading">▶ Next Up</span>`;
+      html += `<span class="no-pending">✓ Round Complete</span>`;
+    }
+
+    if (allPending.length > 0) {
+      html += `<div class="nextup-divider"></div>`;
+      html += `<span class="pending-heading">Still to Run</span>`;
+      html += `<div class="pending-chips">`;
+      allPending.forEach(({ m, class_name }) => {
+        const isNext = nextMatch && m.id === nextMatch.id;
+        html += `<span class="pending-chip${isNext ? ' is-next' : ''}">${m.left_name} vs ${m.right_name} <span style="opacity:.6;font-size:.65rem">${class_name}</span></span>`;
+      });
+      html += `</div>`;
+    }
+
+    nextupContent.innerHTML = html;
+    // recalc top in case height changed
+    updateScrollTop();
+  }
+
+  // ── Scroll engine ────────────────────────────────────────────────
+  let scrollAnim = null;
+
+  function syncCopyB() { copyB.innerHTML = copyA.innerHTML; }
+
+  function startScroll() {
+    if (scrollAnim) scrollAnim.cancel();
+    const h = copyA.offsetHeight;
+    if (h === 0) return;
+    scrollAnim = track.animate(
+      [{ transform: 'translateY(0)' }, { transform: `translateY(-${h}px)` }],
+      { duration: (h / SCROLL_SPEED) * 1000, iterations: Infinity, easing: 'linear' }
+    );
+  }
+
+  function restartScrollPreservingFraction() {
+    let fraction = 0;
+    if (scrollAnim) {
+      const loopMs = (copyA.offsetHeight / SCROLL_SPEED) * 1000;
+      if (loopMs > 0) fraction = (scrollAnim.currentTime % loopMs) / loopMs;
+    }
+    startScroll();
+    if (scrollAnim && fraction > 0) {
+      scrollAnim.currentTime = fraction * ((copyA.offsetHeight / SCROLL_SPEED) * 1000);
+    }
+  }
+
+  // ── Card renderer (from JSON) ────────────────────────────────────
+  function renderSections(sections) {
+    if (!sections || sections.length === 0) return '';
+    return sections.map(sec => {
+      const matchCards = sec.matches.map((m, idx) => {
+        const isNext    = sec.next_up_id && m.id === sec.next_up_id;
+        const leftWon   = m.status === 'complete' && m.winner_racer_id && m.winner_racer_id === m.lane_left_racer_id;
+        const rightWon  = m.status === 'complete' && m.winner_racer_id && m.winner_racer_id === m.lane_right_racer_id;
+        const cardClass = [
+          'match-card',
+          m.status === 'complete' ? 'complete' : 'pending',
+          isNext ? 'nextup' : '',
+          m.is_third_place ? 'third-place' : ''
+        ].filter(Boolean).join(' ');
+
+        let statusPill;
+        if (m.is_third_place && m.status !== 'complete') {
+          statusPill = `<span class="pill third">🥉 3rd</span>`;
+        } else if (m.is_bye) {
+          statusPill = `<span class="pill bye">BYE</span>`;
+        } else if (m.status === 'complete') {
+          statusPill = `<span class="pill complete">✓ Done</span>`;
+        } else if (isNext) {
+          statusPill = `<span class="pill nextup">▶ Next</span>`;
+        } else {
+          statusPill = `<span class="pill pending">Pending</span>`;
+        }
+
+        const rightName = m.is_bye ? 'BYE' : (m.right_name || '—');
+        const rightByeClass = m.is_bye ? ' bye' : '';
+
+        return `
+        <div class="${cardClass}">
+          <div class="match-num">P${idx + 1}</div>
+          <div class="lanes">
+            <div class="lane ${leftWon ? 'winner' : rightWon ? 'loser' : ''}">
+              <div class="lane-label">Left</div>
+              <div class="lane-name">${m.left_name || '—'}</div>
+            </div>
+            <div class="vs-col">VS</div>
+            <div class="lane ${rightWon ? 'winner' : leftWon ? 'loser' : ''}">
+              <div class="lane-label">Right</div>
+              <div class="lane-name${rightByeClass}">${rightName}</div>
+            </div>
+          </div>
+          <div class="status-col">${statusPill}</div>
+        </div>`;
+      }).join('');
+
+      return `
+      <div class="class-section">
+        <div class="class-label">
+          ${sec.class_name}
+          <span class="round-tag">Round ${sec.round_number}</span>
+        </div>
+        ${matchCards}
+      </div>`;
+    }).join('') + '<div class="scroll-spacer"></div>';
+  }
+
+  // ── Last-updated indicator ───────────────────────────────────────
+  let lastUpdated = null;
+  function updateTimestamp() {
+    if (!lastUpdated) return;
+    const secs = Math.round((Date.now() - lastUpdated) / 1000);
+    updatedText.textContent = secs < 5 ? 'Just updated' : `${secs}s ago`;
+  }
+  setInterval(updateTimestamp, 1000);
+
+  function flashUpdated() {
+    updatedPill.style.display = 'flex';
+    updatedPill.classList.remove('flash');
+    void updatedPill.offsetWidth; // reflow to re-trigger animation
+    updatedPill.classList.add('flash');
+    lastUpdated = Date.now();
+    updateTimestamp();
+  }
+
+  // ── JSON data fetch & re-render ──────────────────────────────────
+  let lastSectionsJSON = '';
+
+  async function refreshData() {
+    try {
+      const res = await fetch(`/event/${EVENT_ID}/tv/data`);
+      if (!res.ok) return;
+      const data = await res.json();
+
+      // Only re-render if something actually changed
+      const newJSON = JSON.stringify(data.sections);
+      if (newJSON === lastSectionsJSON) return;
+      lastSectionsJSON = newJSON;
+
+      // Update header subtitle
+      if (headerSub) {
+        if (data.sections && data.sections.length > 1) {
+          headerSub.textContent = 'Live Matchups';
+        } else if (data.sections && data.sections.length === 1) {
+          headerSub.textContent = `${data.sections[0].class_name} · Round ${data.sections[0].round_number}`;
+        }
+      }
+
+      renderNextUp(data.sections);
+      copyA.innerHTML = renderSections(data.sections);
+      syncCopyB();
+      restartScrollPreservingFraction();
+      flashUpdated();
+    } catch(e) {
+      // silent — wait for next poll
+    }
+  }
+
+  // ── Timer relay poll ─────────────────────────────────────────────
+  const tvTimerDisplay = document.getElementById('tvTimerDisplay');
+  const tvTimerClock   = document.getElementById('tvTimerClock');
+  const tvTimerTypeTag = document.getElementById('tvTimerTypeTag');
+
+  function fmtTimer(s) {
+    return String(Math.floor(s / 60)).padStart(2,'0') + ':' + String(s % 60).padStart(2,'0');
+  }
+
+  // Local countdown so display ticks smoothly between polls
+  let tvTimerSeconds = 0;
+  let tvTimerRunning = false;
+  let tvTimerType    = 'between';
+  let tvLocalTick    = null;
+
+  function tickTimer() {
+    if (!tvTimerRunning || tvTimerSeconds <= 0) return;
+    tvTimerSeconds--;
+    renderTvTimer();
+  }
+
+  function renderTvTimer() {
+    if (!tvTimerRunning && tvTimerSeconds <= 0) {
+      tvTimerDisplay.style.display = 'none';
+      return;
+    }
+    tvTimerDisplay.style.display = 'flex';
+    tvTimerClock.innerText = fmtTimer(tvTimerSeconds);
+    const urgent = tvTimerSeconds <= 30 && tvTimerSeconds > 0;
+    tvTimerClock.classList.toggle('urgent', urgent);
+    tvTimerClock.classList.toggle('idle', !tvTimerRunning);
+    tvTimerTypeTag.textContent = tvTimerType === 'staging' ? 'Staging' : 'Between';
+    tvTimerTypeTag.classList.toggle('staging', tvTimerType === 'staging');
+    updateScrollTop();
+  }
+
+  async function pollTimer() {
+    try {
+      const res = await fetch(`/event/${EVENT_ID}/timer/state`);
+      if (!res.ok) return;
+      const data = await res.json();
+      // Sync from server (server is source of truth)
+      tvTimerSeconds = data.seconds;
+      tvTimerRunning = data.running;
+      tvTimerType    = data.type;
+      renderTvTimer();
+    } catch(e) {}
+  }
+
+  // Tick locally every second, sync from server every 3s
+  tvLocalTick = setInterval(tickTimer, 1000);
+  setInterval(pollTimer, 3000);
+  pollTimer();
+
+  // ── Init ─────────────────────────────────────────────────────────
+  syncCopyB();
+  startScroll();
+  // Do an immediate first refresh to seed lastSectionsJSON
+  refreshData();
+  setInterval(refreshData, REFRESH_MS);
+</script>
+</body>
+</html>

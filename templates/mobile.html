@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ event_name }} — Mobile Access</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <!-- QR code library -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg:      #0a0c11;
+      --surface: #0f1520;
+      --surface2:#16202e;
+      --border:  #1e2a3a;
+      --text:    #e8ecf4;
+      --muted:   #5a6480;
+      --accent:  #e8232a;
+      --gold:    #f5c518;
+    }
+    body {
+      background: var(--bg); color: var(--text);
+      font-family: 'Barlow', sans-serif;
+      min-height: 100vh; padding-bottom: 3rem;
+    }
+
+    /* ── Header ─────────────────────────────────────────────── */
+    .header {
+      position: relative; overflow: hidden;
+      background: var(--surface);
+      border-bottom: 3px solid var(--accent);
+      padding: 1.5rem 2rem 1.3rem;
+      text-align: center;
+    }
+    .header::before {
+      content: ''; position: absolute; inset: 0; pointer-events: none;
+      background-image:
+        linear-gradient(45deg,rgba(255,255,255,.025) 25%,transparent 25%),
+        linear-gradient(-45deg,rgba(255,255,255,.025) 25%,transparent 25%),
+        linear-gradient(45deg,transparent 75%,rgba(255,255,255,.025) 75%),
+        linear-gradient(-45deg,transparent 75%,rgba(255,255,255,.025) 75%);
+      background-size: 20px 20px;
+      background-position: 0 0,0 10px,10px -10px,-10px 0;
+    }
+    .header-title {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(1.8rem, 5vw, 2.8rem);
+      letter-spacing: .1em; line-height: 1; position: relative;
+    }
+    .header-sub {
+      font-size: .8rem; font-weight: 700; letter-spacing: .16em;
+      text-transform: uppercase; color: var(--muted); margin-top: .35rem;
+      position: relative;
+    }
+
+    /* ── Back link ──────────────────────────────────────────── */
+    .back-bar {
+      padding: .9rem 1.5rem;
+      display: flex; align-items: center; gap: .5rem;
+    }
+    .back-bar a {
+      font-size: .82rem; font-weight: 700; letter-spacing: .08em;
+      text-transform: uppercase; text-decoration: none;
+      color: var(--muted); transition: color .15s;
+    }
+    .back-bar a:hover { color: var(--text); }
+
+    /* ── Instruction bar ─────────────────────────────────────── */
+    .instruction {
+      max-width: 640px; margin: .5rem auto 1.5rem;
+      background: rgba(245,197,24,.06); border: 1px solid rgba(245,197,24,.2);
+      border-radius: 10px; padding: .9rem 1.3rem;
+      font-size: .88rem; font-weight: 600; color: var(--gold);
+      text-align: center; line-height: 1.5;
+    }
+
+    /* ── Cards grid ──────────────────────────────────────────── */
+    .cards {
+      display: flex; flex-wrap: wrap; gap: 1.5rem;
+      justify-content: center; padding: 0 1.5rem;
+      max-width: 840px; margin: 0 auto;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px; overflow: hidden;
+      flex: 1 1 320px; max-width: 380px;
+      display: flex; flex-direction: column;
+    }
+
+    .card-header {
+      background: var(--surface2);
+      border-bottom: 1px solid var(--border);
+      padding: 1rem 1.4rem;
+      display: flex; align-items: center; gap: .75rem;
+    }
+    .card-icon { font-size: 1.5rem; line-height: 1; }
+    .card-title {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 1.4rem; letter-spacing: .08em; line-height: 1;
+    }
+    .card-desc {
+      font-size: .78rem; font-weight: 600; color: var(--muted);
+      margin-top: .15rem; letter-spacing: .04em;
+    }
+
+    /* QR code wrapper — white bg so QR is scannable */
+    .qr-wrap {
+      background: #fff;
+      padding: 1.2rem;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .qr-wrap canvas, .qr-wrap img { display: block; }
+
+    .card-url {
+      padding: .9rem 1.4rem;
+      display: flex; flex-direction: column; gap: .55rem;
+    }
+    .url-label {
+      font-size: .68rem; font-weight: 800; letter-spacing: .14em;
+      text-transform: uppercase; color: var(--muted);
+    }
+    .url-text {
+      font-size: .88rem; font-weight: 700;
+      word-break: break-all; color: var(--text);
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 6px; padding: .45rem .75rem;
+      font-family: monospace;
+    }
+    .btn-open {
+      display: inline-flex; align-items: center; justify-content: center;
+      gap: .4rem; padding: .65rem 1.2rem;
+      background: var(--accent); color: #fff;
+      border: none; border-radius: 8px;
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 1.1rem; letter-spacing: .1em;
+      text-decoration: none; cursor: pointer;
+      transition: background .18s;
+      width: 100%;
+    }
+    .btn-open:hover { background: #ff3d44; }
+
+    /* ── Network info footer ─────────────────────────────────── */
+    .net-info {
+      max-width: 640px; margin: 2rem auto 0;
+      padding: 0 1.5rem;
+      text-align: center;
+    }
+    .net-info p {
+      font-size: .8rem; color: var(--muted); font-weight: 600;
+      letter-spacing: .04em; line-height: 1.6;
+    }
+    .net-info strong { color: var(--text); }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-title">{{ event_name }}</div>
+  <div class="header-sub">📱 Mobile Access</div>
+</div>
+
+<div class="back-bar">
+  <a href="/event/{{ event_id }}/rounds/current">← Back to Rounds</a>
+</div>
+
+<div class="instruction">
+  Make sure your phone is on the <strong>same WiFi network</strong> as this computer,
+  then scan a QR code below — or type the URL directly into your browser.
+</div>
+
+<div class="cards">
+
+  <!-- Signups Live View -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-icon">📋</span>
+      <div>
+        <div class="card-title">Live Signups</div>
+        <div class="card-desc">See who's registered in each class</div>
+      </div>
+    </div>
+    <div class="qr-wrap" id="qr-signups"></div>
+    <div class="card-url">
+      <div class="url-label">URL</div>
+      <div class="url-text" id="url-signups">{{ signups_tv_url }}</div>
+      <a class="btn-open" href="{{ signups_tv_url }}" target="_blank">Open on This Device</a>
+    </div>
+  </div>
+
+  <!-- Pairs / Matchups Live View -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-icon">📺</span>
+      <div>
+        <div class="card-title">Live Matchups</div>
+        <div class="card-desc">See current pairs &amp; race status</div>
+      </div>
+    </div>
+    <div class="qr-wrap" id="qr-pairs"></div>
+    <div class="card-url">
+      <div class="url-label">URL</div>
+      <div class="url-text" id="url-pairs">{{ pairs_tv_url }}</div>
+      <a class="btn-open" href="{{ pairs_tv_url }}" target="_blank">Open on This Device</a>
+    </div>
+  </div>
+
+</div>
+
+<div class="net-info">
+  <p>
+    These links use your computer's local network address
+    (<strong>{{ base_url }}</strong>).<br>
+    They will only work on devices connected to the same WiFi or hotspot.
+  </p>
+</div>
+
+<script>
+  function makeQR(elementId, url) {
+    new QRCode(document.getElementById(elementId), {
+      text: url,
+      width: 220,
+      height: 220,
+      colorDark: "#000000",
+      colorLight: "#ffffff",
+      correctLevel: QRCode.CorrectLevel.M
+    });
+  }
+  makeQR("qr-signups", "{{ signups_tv_url }}");
+  makeQR("qr-pairs",   "{{ pairs_tv_url }}");
+</script>
+</body>
+</html>

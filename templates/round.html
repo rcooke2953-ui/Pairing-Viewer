@@ -1,0 +1,588 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ class_name }} · Round {{ round_number }}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0d0f14; --surface: #161a23; --surface2: #1e2330;
+      --border: #2a3045; --text: #e8ecf4; --muted: #6b7491;
+      --accent: #e8232a; --gold: #f5c518; --green: #2d6a3f; --radius: 10px;
+    }
+    body { background: var(--bg); color: var(--text); font-family: 'Barlow', sans-serif; min-height: 100vh; padding-bottom: 4rem; }
+
+    header {
+      position: sticky; top: 0; z-index: 40;
+      overflow: hidden; background: var(--surface);
+      border-bottom: 3px solid var(--accent); padding: 1.5rem 1.5rem 1.4rem; text-align: center;
+    }
+    .timer-bar { position: sticky; top: 0; z-index: 39; }
+    header::before {
+      content: ''; position: absolute; inset: 0;
+      background-image: linear-gradient(45deg,rgba(255,255,255,.03) 25%,transparent 25%),linear-gradient(-45deg,rgba(255,255,255,.03) 25%,transparent 25%),linear-gradient(45deg,transparent 75%,rgba(255,255,255,.03) 75%),linear-gradient(-45deg,transparent 75%,rgba(255,255,255,.03) 75%);
+      background-size: 24px 24px; background-position: 0 0,0 12px,12px -12px,-12px 0; pointer-events: none;
+    }
+    header h1 { font-family: 'Bebas Neue', sans-serif; font-size: clamp(1.6rem,5vw,2.6rem); letter-spacing: .1em; line-height: 1; }
+    header .sub { margin-top: .3rem; color: var(--muted); font-size: .82rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; }
+
+    .nav-bar { display: flex; justify-content: center; gap: .6rem; padding: .9rem 1rem; flex-wrap: wrap; }
+    .nav-bar a {
+      display: inline-flex; align-items: center; gap: .35rem; padding: .38rem .85rem;
+      border-radius: 6px; font-size: .8rem; font-weight: 700; letter-spacing: .08em;
+      text-transform: uppercase; text-decoration: none; background: var(--surface2);
+      color: var(--muted); border: 1px solid var(--border); transition: all .18s ease;
+    }
+    .nav-bar a:hover { background: var(--surface); color: var(--text); border-color: var(--accent); }
+
+    main { max-width: 860px; margin: 0 auto; padding: 0 1.25rem; }
+
+    .match-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); margin-bottom: .75rem; overflow: hidden;
+      transition: border-color .2s;
+    }
+    .match-card.complete { border-color: #2d5a3d; background: #0f1a12; }
+    .match-card.nextup { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(245,197,24,.2); }
+    .match-card.third-place {
+      border-color: rgba(205,127,50,.5);
+      background: linear-gradient(160deg, #180f07 0%, var(--surface) 60%);
+    }
+    .match-card.third-place .match-header { background: rgba(205,127,50,.12); border-bottom-color: rgba(205,127,50,.25); }
+    .third-place-badge {
+      font-size: .75rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase;
+      padding: .2rem .7rem; border-radius: 999px;
+      background: rgba(205,127,50,.18); color: #cd7f32; border: 1px solid rgba(205,127,50,.35);
+    }
+
+    .match-header {
+      display: flex; align-items: center; padding: .55rem 1rem;
+      background: var(--surface2); border-bottom: 1px solid var(--border);
+      gap: .75rem;
+    }
+    .match-num { font-size: .75rem; font-weight: 700; color: var(--muted); letter-spacing: .1em; text-transform: uppercase; }
+    .nextup-tag {
+      font-size: .68rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase;
+      padding: .15rem .55rem; border-radius: 999px;
+      background: rgba(245,197,24,.15); color: var(--gold); border: 1px solid rgba(245,197,24,.3);
+    }
+    .status-tag {
+      margin-left: auto; font-size: .72rem; font-weight: 700; letter-spacing: .08em;
+      text-transform: uppercase; padding: .18rem .6rem; border-radius: 999px;
+    }
+    .status-tag.pending { background: var(--surface); color: var(--muted); border: 1px solid var(--border); }
+    .status-tag.complete { background: rgba(45,106,63,.25); color: #6fcf97; border: 1px solid rgba(45,106,63,.4); }
+    .status-tag.bye { background: rgba(107,116,145,.15); color: var(--muted); border: 1px solid var(--border); }
+
+    .match-body { display: flex; align-items: stretch; }
+
+    .lane {
+      flex: 1; padding: 1rem 1.25rem; display: flex; flex-direction: column;
+      justify-content: space-between; gap: .35rem;
+    }
+    .lane + .lane { border-left: 1px solid var(--border); }
+    .lane-label { font-size: .7rem; font-weight: 700; color: var(--muted); letter-spacing: .14em; text-transform: uppercase; }
+    .lane-name { font-family: 'Bebas Neue', sans-serif; font-size: 1.5rem; letter-spacing: .05em; line-height: 1.1; }
+    .lane-name.bye-name { color: var(--muted); font-size: 1rem; font-style: italic; }
+
+    .btn-win {
+      margin-top: .5rem; padding: .5rem .9rem; border: none; border-radius: 6px;
+      font-family: 'Barlow', sans-serif; font-size: .85rem; font-weight: 700;
+      cursor: pointer; transition: all .18s; width: fit-content;
+      background: rgba(232,35,42,.15); color: #ff5a60; border: 1px solid rgba(232,35,42,.25);
+    }
+    .btn-win:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .btn-win:disabled { opacity: .3; cursor: not-allowed; }
+
+    .btn-undo {
+      margin-top: .5rem; padding: .4rem .8rem; border: 1px solid var(--border);
+      border-radius: 6px; background: var(--surface2); color: var(--muted);
+      font-family: 'Barlow', sans-serif; font-size: .8rem; font-weight: 600; cursor: pointer;
+      transition: all .18s;
+    }
+    .btn-undo:hover { border-color: var(--accent); color: var(--text); }
+
+    .winner-badge {
+      display: inline-flex; align-items: center; gap: .3rem;
+      font-size: .78rem; font-weight: 700; color: var(--gold); letter-spacing: .06em;
+      margin-top: .4rem;
+    }
+
+    /* ── Header timer bar ─────────────────────────────────────── */
+    .timer-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: .55rem 1.5rem; gap: 1rem; flex-wrap: wrap;
+      background: var(--surface2); border-bottom: 2px solid rgba(245,197,24,.35);
+    }
+    .timer-bar.urgent { background: rgba(232,35,42,.08); border-bottom-color: rgba(232,35,42,.5); }
+    .timer-bar.idle   { background: var(--surface2); border-bottom-color: var(--border); }
+
+    .timer-left { display: flex; align-items: center; gap: .75rem; }
+    .timer-label {
+      font-size: .72rem; font-weight: 700; letter-spacing: .12em;
+      text-transform: uppercase; color: var(--text); white-space: nowrap;
+    }
+    #betweenClock {
+      font-family: "Bebas Neue", sans-serif; font-size: 1.9rem;
+      letter-spacing: .06em; color: var(--gold); line-height: 1;
+      transition: color .3s;
+      min-width: 4.5rem;
+    }
+    #betweenClock.urgent { color: var(--accent); }
+    #betweenClock.idle   { color: rgba(245,197,24,.45); }
+
+    /* progress track under the timer bar */
+    .timer-progress-wrap {
+      position: absolute; bottom: 0; left: 0; right: 0; height: 3px;
+      background: transparent; overflow: hidden;
+    }
+    #timerProgress {
+      height: 100%; background: var(--gold);
+      transition: width .9s linear, background .3s;
+    }
+    #timerProgress.urgent { background: var(--accent); }
+
+    .timer-controls { display: flex; gap: .45rem; flex-shrink: 0; }
+    .timer-btn {
+      padding: .3rem .75rem; border-radius: 6px; font-size: .78rem; font-weight: 700;
+      cursor: pointer; border: 1px solid var(--border); background: var(--surface);
+      color: var(--muted); transition: all .18s; font-family: "Barlow", sans-serif;
+    }
+    .timer-btn:hover { border-color: var(--accent); color: var(--text); }
+    .timer-btn.skip { border-color: rgba(232,35,42,.3); color: #ff5a60; }
+    .timer-btn.skip:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .timer-btn.active { background: rgba(245,197,24,.12); color: var(--gold); border-color: rgba(245,197,24,.3); }
+    .timer-mins {
+      width: 46px; padding: .28rem .4rem; text-align: center;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 5px; color: var(--text); font-family: 'Barlow', sans-serif;
+      font-size: .82rem; font-weight: 700;
+    }
+    .timer-mins:focus { outline: none; border-color: var(--gold); }
+    .timer-mins-label { font-size: .7rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+
+    /* ── Staging timer bar (bottom) ───────────────────────────── */
+    .staging-bar {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 60;
+      background: var(--surface); border-top: 2px solid var(--border);
+      padding: .7rem 1.5rem; display: none;
+      align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+    }
+    .staging-bar.visible { display: flex; }
+    .staging-bar.urgent { border-top-color: rgba(232,35,42,.5); background: rgba(232,35,42,.06); }
+
+    .staging-left { display: flex; align-items: center; gap: .75rem; }
+    .staging-label { font-size: .72rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+    #stagingClock {
+      font-family: "Bebas Neue", sans-serif; font-size: 1.9rem;
+      letter-spacing: .06em; color: var(--gold); line-height: 1; min-width: 4.5rem;
+    }
+    #stagingClock.urgent { color: var(--accent); }
+
+    .staging-progress-wrap { position: absolute; top: 0; left: 0; right: 0; height: 3px; overflow: hidden; }
+    #stagingProgress { height: 100%; background: var(--gold); transition: width .9s linear, background .3s; }
+    #stagingProgress.urgent { background: var(--accent); }
+
+    .staging-controls { display: flex; gap: .45rem; flex-shrink: 0; }
+
+    /* ── Next step footer ─────────────────────────────────────── */
+    .next-bar {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: linear-gradient(to top, var(--bg) 60%, transparent);
+      padding: 1.2rem 1.5rem 1.4rem;
+      display: flex; justify-content: flex-end; align-items: center;
+      gap: 1rem; pointer-events: none; z-index: 50;
+    }
+    .next-bar > * { pointer-events: auto; }
+    .next-label {
+      font-size: .78rem; font-weight: 700; letter-spacing: .1em;
+      text-transform: uppercase; color: var(--muted);
+    }
+    .btn-next {
+      display: inline-flex; align-items: center; gap: .5rem;
+      padding: .7rem 1.8rem;
+      background: var(--surface); color: var(--text);
+      border: 1px solid var(--border); border-radius: 8px;
+      font-family: 'Bebas Neue', sans-serif; font-size: 1.2rem;
+      letter-spacing: .12em; text-decoration: none; cursor: pointer;
+      transition: background .18s, border-color .18s, transform .15s, box-shadow .15s;
+      box-shadow: 0 4px 18px rgba(0,0,0,.5);
+    }
+    .btn-next:hover {
+      background: var(--accent); border-color: var(--accent);
+      transform: translateY(-2px); box-shadow: 0 6px 24px rgba(232,35,42,.45);
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>{{ event_name }}</h1>
+  <div class="sub">{{ class_name }} · Round {{ round_number }}</div>
+</header>
+
+<div class="nav-bar">
+  <a href="/event/{{event_id}}/rounds/current">⬅ All Rounds</a>
+  <a href="{{ tv_url }}" target="_blank">📺 TV Mode</a>
+  <a href="/event/{{event_id}}/pairing">⚡ Pairing</a>
+  <a href="/event/{{event_id}}/results">📊 Results</a>
+  <a href="/event/{{event_id}}/rounds/history">📜 History</a>
+</div>
+
+<div class="timer-bar idle" id="timerBar">
+  <div class="timer-left">
+    <span class="timer-label">Next pairing in</span>
+    <span id="betweenClock" class="idle">—</span>
+  </div>
+  <div class="timer-controls">
+    <span class="timer-mins-label">Min</span>
+    <input class="timer-mins" id="betweenMins" type="number" min="1" value="2" onchange="resetBetween()">
+    <button class="timer-btn" id="btnStart"  onclick="openBetweenTimer()">▶ Start</button>
+    <button class="timer-btn" id="btnPause"  onclick="pauseBetween()" style="display:none;">⏸ Pause</button>
+    <button class="timer-btn" id="btnResume" onclick="resumeBetween()" style="display:none;">▶ Resume</button>
+    <button class="timer-btn"                onclick="resetBetween()">↺ Reset</button>
+    <a href="/event/{{ event_id }}/rounds/current" class="timer-btn">⬅ All Rounds</a>
+  </div>
+  <div class="timer-progress-wrap">
+    <div id="timerProgress" style="width:100%"></div>
+  </div>
+</div>
+
+<main>
+  {% for m in matches %}
+  <div class="match-card {{ 'complete' if m.status=='complete' else 'pending' }} {{ 'third-place' if m.is_third_place else '' }}" id="card-{{m.id}}">
+
+    <div class="match-header">
+      <span class="match-num">Match {{ loop.index }}</span>
+      {% if m.is_third_place %}<span class="third-place-badge">🥉 3rd Place Match</span>{% endif %}
+      {% if m.is_bye %}<span class="status-tag bye">BYE</span>
+      {% elif m.status == 'complete' %}<span class="status-tag complete">✓ Complete</span>
+      {% else %}<span class="status-tag pending">Pending</span>{% endif %}
+    </div>
+
+    <div class="match-body">
+      <!-- LEFT LANE -->
+      <div class="lane">
+        <div>
+          <div class="lane-label">Left Lane</div>
+          <div class="lane-name">{{ m.left_name or '—' }}</div>
+        </div>
+        {% if not m.is_bye %}
+          {% if m.status == 'complete' %}
+            {% if m.winner_racer_id == m.lane_left_racer_id %}
+              <span class="winner-badge">🏆 Winner</span>
+            {% endif %}
+          {% else %}
+            <button class="btn-win" onclick="setWinner({{m.id}}, 'left')">▶ Left Won</button>
+          {% endif %}
+        {% endif %}
+      </div>
+
+      <!-- RIGHT LANE -->
+      <div class="lane">
+        <div>
+          <div class="lane-label">Right Lane</div>
+          {% if m.is_bye %}
+            <div class="lane-name bye-name">BYE</div>
+          {% else %}
+            <div class="lane-name">{{ m.right_name or '—' }}</div>
+          {% endif %}
+        </div>
+        {% if not m.is_bye %}
+          {% if m.status == 'complete' %}
+            {% if m.winner_racer_id == m.lane_right_racer_id %}
+              <span class="winner-badge">🏆 Winner</span>
+            {% endif %}
+            <button class="btn-undo" onclick="undoMatch({{m.id}})">↩ Undo</button>
+          {% else %}
+            <button class="btn-win" onclick="setWinner({{m.id}}, 'right')">▶ Right Won</button>
+          {% endif %}
+        {% endif %}
+      </div>
+    </div>
+
+  </div>
+  {% endfor %}
+</main>
+
+<script>
+let betweenTotal   = 120;
+let betweenSeconds = betweenTotal;
+let betweenTimer   = null;
+let timerRunning   = false;
+
+const clockEl    = document.getElementById('betweenClock');
+const progressEl = document.getElementById('timerProgress');
+const barEl      = document.getElementById('timerBar');
+  // Stick timer bar directly under the sticky header
+  (function() {
+    const hdr = document.querySelector('header');
+    const setTop = () => barEl.style.top = hdr.offsetHeight + 'px';
+    setTop();
+    window.addEventListener('resize', setTop);
+  })();
+const btnStart   = document.getElementById('btnStart');
+const btnPause   = document.getElementById('btnPause');
+const btnResume  = document.getElementById('btnResume');
+
+const EVENT_ID = {{ event_id }};
+
+function pushTimerState(seconds, running, type) {
+  fetch(`/event/${EVENT_ID}/timer/push`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ seconds, running, type })
+  }).catch(() => {});
+}
+
+function getBetweenMins() {
+  return Math.max(1, parseInt(document.getElementById('betweenMins').value || '2', 10));
+}
+
+function fmt(s) {
+  return String(Math.floor(s / 60)).padStart(2,'0') + ':' + String(s % 60).padStart(2,'0');
+}
+
+function renderTimer() {
+  clockEl.innerText = fmt(betweenSeconds);
+  const pct = betweenTotal > 0 ? (betweenSeconds / betweenTotal) * 100 : 0;
+  progressEl.style.width = pct + '%';
+  const urgent = betweenSeconds <= 30 && betweenSeconds > 0;
+  clockEl.classList.toggle('urgent', urgent);
+  clockEl.classList.toggle('idle', !timerRunning);
+  progressEl.classList.toggle('urgent', urgent);
+  barEl.classList.toggle('urgent', urgent);
+  barEl.classList.toggle('idle', !timerRunning);
+}
+
+function highlightNextPending() {
+  document.querySelectorAll('.match-card.nextup').forEach(c => c.classList.remove('nextup'));
+  const next = document.querySelector('.match-card.pending');
+  if (next) next.classList.add('nextup');
+}
+
+function openBetweenTimer() {
+  betweenTotal   = getBetweenMins() * 60;
+  betweenSeconds = betweenTotal;
+  timerRunning   = true;
+  btnStart.style.display  = 'none';
+  btnPause.style.display  = '';
+  btnResume.style.display = 'none';
+  renderTimer();
+  if (betweenTimer) clearInterval(betweenTimer);
+  betweenTimer = setInterval(() => {
+    if (betweenSeconds > 0) betweenSeconds--;
+    renderTimer();
+    pushTimerState(betweenSeconds, betweenSeconds > 0, 'between');
+    if (betweenSeconds <= 0) {
+      clearInterval(betweenTimer);
+      timerRunning = false;
+      btnStart.style.display = '';
+      btnPause.style.display = 'none';
+      highlightNextPending();
+    }
+  }, 1000);
+}
+
+function pauseBetween() {
+  clearInterval(betweenTimer);
+  timerRunning = false;
+  btnPause.style.display  = 'none';
+  btnResume.style.display = '';
+  renderTimer();
+  pushTimerState(betweenSeconds, false, 'between');
+}
+
+function resumeBetween() {
+  timerRunning = true;
+  btnPause.style.display  = '';
+  btnResume.style.display = 'none';
+  if (betweenTimer) clearInterval(betweenTimer);
+  betweenTimer = setInterval(() => {
+    if (betweenSeconds > 0) betweenSeconds--;
+    renderTimer();
+    if (betweenSeconds <= 0) {
+      clearInterval(betweenTimer);
+      timerRunning = false;
+      btnStart.style.display = '';
+      btnPause.style.display = 'none';
+      highlightNextPending();
+    }
+  }, 1000);
+}
+
+function resetBetween() {
+  clearInterval(betweenTimer);
+  betweenTotal   = getBetweenMins() * 60;
+  betweenSeconds = betweenTotal;
+  timerRunning   = false;
+  btnStart.style.display  = '';
+  btnPause.style.display  = 'none';
+  btnResume.style.display = 'none';
+  renderTimer();
+}
+
+function skipBetween() {
+  clearInterval(betweenTimer);
+  timerRunning = false;
+  btnStart.style.display  = '';
+  btnPause.style.display  = 'none';
+  btnResume.style.display = 'none';
+  renderTimer();
+  highlightNextPending();
+}
+
+async function setWinner(matchId, side) {
+  const res = await fetch(`/match/${matchId}/winner`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ winner: side })
+  });
+  const data = await res.json();
+  if (!data.ok) { alert(data.error || 'Error'); return; }
+
+  const card = document.getElementById(`card-${matchId}`);
+  card.classList.remove('pending');
+  card.classList.add('complete');
+  card.querySelector('.status-tag').className = 'status-tag complete';
+  card.querySelector('.status-tag').textContent = '✓ Complete';
+
+  // Replace win buttons with undo
+  card.querySelectorAll('.btn-win').forEach(b => b.remove());
+  const rightLane = card.querySelectorAll('.lane')[1];
+  const undoBtn = document.createElement('button');
+  undoBtn.className = 'btn-undo';
+  undoBtn.textContent = '↩ Undo';
+  undoBtn.onclick = () => undoMatch(matchId);
+  rightLane.appendChild(undoBtn);
+
+  if (data.all_done) {
+    // All pairs done — start 5-min between-rounds timer
+    clearInterval(betweenTimer);
+    timerRunning = false;
+    setTimeout(() => {
+      document.getElementById('betweenMins').value = 5;
+      openBetweenTimer();
+    }, 800);
+  } else {
+    openBetweenTimer();
+    highlightNextPending();
+  }
+}
+
+async function undoMatch(matchId) {
+  if (!confirm('Undo this match result?')) return;
+  const res = await fetch(`/match/${matchId}/undo`, { method: 'POST' });
+  const data = await res.json();
+  if (!data.ok) { alert(data.error || 'Undo failed'); return; }
+  window.location.reload();
+}
+
+// ── Staging timer ──────────────────────────────────────────
+const _timerNext = "{{ timer_next }}";
+const _nextUrl   = new URL(_timerNext, window.location.origin).searchParams.get('next') || _timerNext;
+
+let stagingTotal   = 5 * 60;
+let stagingSeconds = stagingTotal;
+let stagingTimer   = null;
+
+const stagingBarEl  = document.getElementById('stagingBar');
+const stagingClockEl= document.getElementById('stagingClock');
+const stagingProgEl = document.getElementById('stagingProgress');
+const sBtnStart     = document.getElementById('sBtnStart');
+const sBtnPause     = document.getElementById('sBtnPause');
+const sBtnResume    = document.getElementById('sBtnResume');
+
+function getStagingMins() {
+  return Math.max(1, parseInt(document.getElementById('stagingMins').value || '5', 10));
+}
+function stagingFmt(s) {
+  return String(Math.floor(s / 60)).padStart(2,'0') + ':' + String(s % 60).padStart(2,'0');
+}
+function stagingRender() {
+  stagingClockEl.innerText = stagingFmt(stagingSeconds);
+  const pct    = stagingTotal > 0 ? (stagingSeconds / stagingTotal) * 100 : 0;
+  const urgent = stagingSeconds <= 30 && stagingSeconds > 0;
+  stagingProgEl.style.width = pct + '%';
+  stagingClockEl.classList.toggle('urgent', urgent);
+  stagingProgEl.classList.toggle('urgent', urgent);
+  stagingBarEl.classList.toggle('urgent', urgent);
+}
+function stagingStart() {
+  stagingTotal   = getStagingMins() * 60;
+  stagingSeconds = stagingTotal;
+  stagingBarEl.classList.add('visible');
+  sBtnStart.style.display  = 'none';
+  sBtnPause.style.display  = '';
+  sBtnResume.style.display = 'none';
+  stagingRender();
+  if (stagingTimer) clearInterval(stagingTimer);
+  stagingTimer = setInterval(() => {
+    if (stagingSeconds > 0) stagingSeconds--;
+    stagingRender();
+    pushTimerState(stagingSeconds, stagingSeconds > 0, 'staging');
+    if (stagingSeconds <= 0) { clearInterval(stagingTimer); window.location.href = _nextUrl; }
+  }, 1000);
+}
+function stagingPause() {
+  clearInterval(stagingTimer);
+  sBtnPause.style.display  = 'none';
+  sBtnResume.style.display = '';
+}
+function stagingResume() {
+  sBtnPause.style.display  = '';
+  sBtnResume.style.display = 'none';
+  stagingTimer = setInterval(() => {
+    if (stagingSeconds > 0) stagingSeconds--;
+    stagingRender();
+    pushTimerState(stagingSeconds, stagingSeconds > 0, 'staging');
+    if (stagingSeconds <= 0) { clearInterval(stagingTimer); window.location.href = _nextUrl; }
+  }, 1000);
+}
+function stagingReset() {
+  clearInterval(stagingTimer);
+  stagingTotal   = getStagingMins() * 60;
+  stagingSeconds = stagingTotal;
+  sBtnStart.style.display  = '';
+  sBtnPause.style.display  = 'none';
+  sBtnResume.style.display = 'none';
+  stagingRender();
+}
+function stagingSkip() {
+  clearInterval(stagingTimer);
+  window.location.href = _nextUrl;
+}
+
+highlightNextPending();
+
+// Check on page load — if all matches already complete, show staging timer
+(function() {
+  const cards = document.querySelectorAll('.match-card');
+  const allDone = cards.length > 0 && [...cards].every(c => c.classList.contains('complete'));
+  if (allDone) { stagingBarEl.classList.add('visible'); stagingRender(); }
+})();
+</script>
+
+<!-- ── Staging timer bar (fixed bottom) ─────────────────── -->
+<div class="staging-bar" id="stagingBar">
+  <div class="staging-progress-wrap"><div id="stagingProgress" style="width:100%"></div></div>
+  <div class="staging-left">
+    <span class="staging-label">Staging — Next class in</span>
+    <span id="stagingClock">05:00</span>
+  </div>
+  <div class="staging-controls">
+    <span class="timer-mins-label">Min</span>
+    <input class="timer-mins" id="stagingMins" type="number" min="1" value="5" onchange="stagingReset()">
+    <button class="timer-btn" id="sBtnStart"  onclick="stagingStart()">▶ Start</button>
+    <button class="timer-btn" id="sBtnPause"  onclick="stagingPause()" style="display:none;">⏸ Pause</button>
+    <button class="timer-btn" id="sBtnResume" onclick="stagingResume()" style="display:none;">▶ Resume</button>
+    <button class="timer-btn"                 onclick="stagingReset()">↺ Reset</button>
+    <button class="timer-btn skip"            onclick="stagingSkip()">Skip ▶▶</button>
+    <a href="/event/{{ event_id }}/rounds/current" class="timer-btn">⬅ All Rounds</a>
+  </div>
+</div>
+</body>
+</html>
